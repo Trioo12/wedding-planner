@@ -12,6 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     tailwind.config = {
@@ -199,9 +200,9 @@
 
     <!-- Bottom Actions -->
     <div class="p-4 border-t border-sage-200 bg-ivory-100/80 space-y-2">
-      <button onclick="exportData()" class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-ivory-50 border border-sage-300 text-sage-700 text-xs font-semibold hover:bg-sage-100 transition">
-        <i data-lucide="download" class="w-3.5 h-3.5"></i>
-        Export Data (JSON)
+      <button onclick="exportExcel()" class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-ivory-50 border border-sage-300 text-sage-700 text-xs font-semibold hover:bg-sage-100 transition">
+        <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+        Export Data (Excel)
       </button>
       <button id="auth-logout" onclick="logoutAuth()" class="hidden w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-sage-600 text-xs font-medium hover:bg-sage-100 transition">
         <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
@@ -1539,15 +1540,175 @@
       showToast('Pengaturan acara disimpan');
     });
 
-    function exportData() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `wedding-planner-${state.settings.coupleName.toLowerCase().replace(/\s+/g, '-')}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('Data berhasil diekspor (JSON)');
+    function makeSheet(aoa, widths, merges = []) {
+      const sheet = XLSX.utils.aoa_to_sheet(aoa);
+      sheet['!cols'] = widths.map(width => ({ wch: width }));
+      sheet['!merges'] = merges;
+      return sheet;
+    }
+
+    function exportExcel() {
+      if (typeof XLSX === 'undefined') {
+        showToast('Pustaka Excel belum siap. Refresh halaman lalu coba lagi.', 'info');
+        return;
+      }
+
+      const workbook = XLSX.utils.book_new();
+      const checklist = activeMode === 'nikah' ? state.pernikahan : state.lamaran;
+      const timeline = activeMode === 'nikah' ? state.pernikahan : state.lamaran;
+      const checklistName = activeMode === 'nikah' ? 'Checklist Nikah' : 'Checklist Lamaran';
+      const timelineName = activeMode === 'nikah' ? 'Timeline & Persiapan' : 'Timeline Lamaran';
+      const totalEst = state.budget.reduce((sum, item) => sum + Number(item.est || 0), 0);
+      const totalAct = state.budget.reduce((sum, item) => sum + Number(item.act || 0), 0);
+      const sisa = totalEst - totalAct;
+      const hadir = state.tamu.filter(item => item.rsvp === 'Hadir').length;
+      const menunggu = state.tamu.filter(item => item.rsvp === 'Menunggu').length;
+      const tidakHadir = state.tamu.filter(item => item.rsvp === 'Tidak Hadir').length;
+      const checklistDone = checklist.filter(item => item.done).length;
+      const seserahanReady = state.seserahan.filter(item => item.status === 'Siap').length;
+      const progressPct = checklist.length ? Math.round((checklistDone / checklist.length) * 100) : 0;
+
+      const dashboard = makeSheet([
+        ['SERUNI — WEDDING & LAMARAN PLANNER DASHBOARD'],
+        ['Ringkasan eksekutif progres lamaran, seserahan, anggaran pernikahan, dan konfirmasi tamu.'],
+        [],
+        ['', 'PROGRES CHECKLIST', '', '', 'TOTAL ESTIMASI BUDGET', '', '', 'SISA PEMBAYARAN'],
+        ['', `${progressPct}%`, '', '', totalEst, '', '', sisa],
+        [],
+        ['', 'SESERAHAN SIAP', '', '', 'PROGRES TIMELINE', '', '', 'KONFIRMASI TAMU (PAX)'],
+        ['', `${seserahanReady}/${state.seserahan.length}`, '', '', `${checklistDone}/${checklist.length}`, '', '', state.tamu.length],
+        [],
+        ['RINGKASAN RSVP (PAX)', 'Jumlah Pax', '', 'STATUS CHECKLIST', 'Jumlah'],
+        ['Hadir', hadir, '', 'Selesai', checklistDone],
+        ['Menunggu', menunggu, '', 'Proses', checklist.filter(item => !item.done).length],
+        ['Tidak Hadir', tidakHadir, '', 'Belum', checklist.filter(item => !item.done).length]
+      ], [22, 18, 3, 22, 18, 3, 22, 18], [{ s: { r: 0, c: 0 }, e: { r: 0, c: 7 } }]);
+
+      const checklistRows = [
+        [checklistName.toUpperCase()],
+        [`Daftar persiapan ${activeMode === 'nikah' ? 'nikah' : 'lamaran'} dari awal hingga selesai.`],
+        [],
+        ['No', 'Kategori', 'Item Persiapan', 'PIC / Penanggung Jawab', 'Target Tanggal', 'Prioritas', 'Status', 'Catatan / Detail']
+      ];
+      checklist.forEach((item, index) => checklistRows.push([
+        index + 1,
+        item.category || '',
+        item.title || item.name || '',
+        '',
+        item.phase || '',
+        '',
+        item.done ? 'Selesai' : 'Belum',
+        ''
+      ]));
+      const checklistSheet = makeSheet(checklistRows, [6, 24, 38, 24, 18, 12, 14, 34], [{ s: { r: 0, c: 0 }, e: { r: 0, c: 7 } }]);
+
+      const seserahanRows = [
+        ['SERUNI — LIST SESERAHAN & HANTARAN'],
+        ['Rincian barang seserahan, pihak pengirim, estimasi vs realisasi harga, dan status pembelian.'],
+        [],
+        ['No', 'Pihak', 'Kategori', 'Nama Barang', 'Qty', 'Estimasi Harga', 'Realisasi Harga', 'Selisih', 'Status', 'Toko / Catatan']
+      ];
+      state.seserahan.forEach((item, index) => {
+        const realisasi = item.status === 'Siap' || item.status === 'Sudah Beli' ? Number(item.price || 0) : 0;
+        seserahanRows.push([
+          index + 1,
+          item.buyer || '',
+          item.category || '',
+          item.name || '',
+          1,
+          Number(item.price || 0),
+          realisasi,
+          Number(item.price || 0) - realisasi,
+          item.status || '',
+          ''
+        ]);
+      });
+      const seserahanSheet = makeSheet(seserahanRows, [6, 18, 24, 34, 8, 16, 16, 16, 16, 34], [{ s: { r: 0, c: 0 }, e: { r: 0, c: 9 } }]);
+
+      const timelineRows = [
+        [timelineName.toUpperCase()],
+        ['Roadmap persiapan dari awal hingga Hari-H.'],
+        [],
+        ['No', 'Periode', 'Kategori', 'Tugas / Aktivitas', 'PIC', 'Status', 'Catatan']
+      ];
+      timeline.forEach((item, index) => timelineRows.push([
+        index + 1,
+        item.phase || (activeMode === 'lamaran' ? 'Lamaran' : ''),
+        item.category || '',
+        item.title || '',
+        '',
+        item.done ? 'Selesai' : 'Belum',
+        ''
+      ]));
+      const timelineSheet = makeSheet(timelineRows, [6, 18, 24, 40, 24, 14, 34], [{ s: { r: 0, c: 0 }, e: { r: 0, c: 6 } }]);
+
+      const budgetRows = [
+        ['SERUNI — KALKULATOR BUDGET PERNIKAHAN'],
+        ['Pantau estimasi anggaran, realisasi biaya, DP terbayar, sisa tagihan, dan selisih budget.'],
+        [],
+        ['No', 'Kategori', 'Item / Vendor', 'Estimasi Budget', 'Realisasi Biaya', 'DP / Terbayar', 'Sisa Pembayaran', 'Selisih', 'Status Bayar']
+      ];
+      state.budget.forEach((item, index) => budgetRows.push([
+        index + 1,
+        item.category || '',
+        item.item || '',
+        Number(item.est || 0),
+        Number(item.act || 0),
+        Number(item.act || 0),
+        Number(item.est || 0) - Number(item.act || 0),
+        Number(item.est || 0) - Number(item.act || 0),
+        item.status || ''
+      ]));
+      const budgetSheet = makeSheet(budgetRows, [6, 24, 38, 18, 18, 18, 18, 18, 16], [{ s: { r: 0, c: 0 }, e: { r: 0, c: 8 } }]);
+
+      const tamuRows = [
+        ['SERUNI — DAFTAR TAMU & RSVP'],
+        ['Kelola undangan keluarga, rekan kerja, teman, konfirmasi kehadiran, dan pembagian meja.'],
+        [],
+        ['No', 'Nama Tamu / Keluarga', 'Pihak', 'Grup / Relasi', 'Kategori', 'Jml Pax', 'Status RSVP', 'No. Meja', 'Catatan']
+      ];
+      state.tamu.forEach((item, index) => tamuRows.push([
+        index + 1,
+        item.name || '',
+        item.side || '',
+        '',
+        item.category || '',
+        1,
+        item.rsvp || '',
+        '',
+        ''
+      ]));
+      const tamuSheet = makeSheet(tamuRows, [6, 34, 20, 20, 14, 10, 16, 14, 34], [{ s: { r: 0, c: 0 }, e: { r: 0, c: 8 } }]);
+
+      const vendorRows = [
+        ['SERUNI — VENDOR DIRECTORY'],
+        ['Daftar kontak, harga paket, Instagram/WA, dan status negosiasi vendor.'],
+        [],
+        ['No', 'Kategori Vendor', 'Nama Vendor', 'Contact Person', 'No. WhatsApp / IG', 'Harga Paket', 'Status', 'Catatan / Keunggulan']
+      ];
+      state.vendors.forEach((item, index) => vendorRows.push([
+        index + 1,
+        item.category || '',
+        item.name || '',
+        '',
+        item.phone || '',
+        Number(item.price || 0),
+        item.deal ? 'DP' : 'Riset',
+        item.note || ''
+      ]));
+      const vendorSheet = makeSheet(vendorRows, [6, 24, 30, 22, 22, 18, 14, 38], [{ s: { r: 0, c: 0 }, e: { r: 0, c: 7 } }]);
+
+      XLSX.utils.book_append_sheet(workbook, dashboard, 'Dashboard');
+      XLSX.utils.book_append_sheet(workbook, checklistSheet, checklistName);
+      XLSX.utils.book_append_sheet(workbook, seserahanSheet, 'Seserahan & Hantaran');
+      XLSX.utils.book_append_sheet(workbook, timelineSheet, timelineName);
+      XLSX.utils.book_append_sheet(workbook, budgetSheet, 'Kalkulator Budget');
+      XLSX.utils.book_append_sheet(workbook, tamuSheet, 'Daftar Tamu & RSVP');
+      XLSX.utils.book_append_sheet(workbook, vendorSheet, 'Vendor Directory');
+
+      const fileName = `Seruni_${activeMode === 'nikah' ? 'Nikah' : 'Lamaran'}_${state.settings.coupleName.replace(/\s+/g, '_')}.xlsx`;
+      XLSX.writeFile(workbook, fileName);
+      showToast('Data berhasil diekspor ke Excel');
     }
 
     function confirmResetData() {
