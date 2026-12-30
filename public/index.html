@@ -13,6 +13,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://unpkg.com/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     tailwind.config = {
@@ -200,7 +201,7 @@
 
     <!-- Bottom Actions -->
     <div class="p-4 border-t border-sage-200 bg-ivory-100/80 space-y-2">
-      <button onclick="exportExcel()" class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-ivory-50 border border-sage-300 text-sage-700 text-xs font-semibold hover:bg-sage-100 transition">
+      <button onclick="exportExcelStyled()" class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-ivory-50 border border-sage-300 text-sage-700 text-xs font-semibold hover:bg-sage-100 transition">
         <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
         Export Data (Excel)
       </button>
@@ -1545,6 +1546,207 @@
       sheet['!cols'] = widths.map(width => ({ wch: width }));
       sheet['!merges'] = merges;
       return sheet;
+    }
+
+    function exportExcelStyled() {
+      if (typeof ExcelJS === 'undefined') {
+        showToast('Pustaka Excel belum siap. Refresh halaman lalu coba lagi.', 'info');
+        return;
+      }
+
+      const workbook = new ExcelJS.Workbook();
+      workbook.creator = 'Seruni Wedding Planner';
+      workbook.created = new Date();
+      const sage = '476347';
+      const sageLight = 'E5ECE5';
+      const gold = 'CFA95E';
+      const ivory = 'F9F6F0';
+
+      function styleSheet(sheet, title, description, columns, headerRow = 4) {
+        sheet.views = [{ state: 'frozen', ySplit: headerRow - 1 }];
+        sheet.mergeCells(1, 1, 1, columns.length);
+        sheet.getCell(1, 1).value = title;
+        sheet.getCell(1, 1).font = { bold: true, size: 16, color: { argb: 'FFFFFFFF' } };
+        sheet.getCell(1, 1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: `FF${sage}` } };
+        sheet.getCell(1, 1).alignment = { horizontal: 'center', vertical: 'middle' };
+        sheet.getRow(1).height = 28;
+        sheet.mergeCells(2, 1, 2, columns.length);
+        sheet.getCell(2, 1).value = description;
+        sheet.getCell(2, 1).font = { italic: true, color: { argb: `FF${sage}` } };
+        sheet.getCell(2, 1).alignment = { horizontal: 'left', vertical: 'middle' };
+        sheet.getRow(2).height = 22;
+        columns.forEach((column, index) => {
+          sheet.getColumn(index + 1).width = column.width;
+        });
+        const row = sheet.getRow(headerRow);
+        row.height = 24;
+        row.eachCell(cell => {
+          cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: `FF${sage}` } };
+          cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+          cell.border = { bottom: { style: 'thin', color: { argb: `FF${gold}` } } };
+        });
+        sheet.getRow(headerRow).commit();
+        sheet.autoFilter = { from: { row: headerRow, column: 1 }, to: { row: headerRow, column: columns.length } };
+      }
+
+      function styleDataRows(sheet, headerRow, lastRow, columns) {
+        for (let rowNumber = headerRow + 1; rowNumber <= lastRow; rowNumber++) {
+          const row = sheet.getRow(rowNumber);
+          row.height = 22;
+          row.eachCell(cell => {
+            cell.alignment = { vertical: 'middle', wrapText: true };
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: rowNumber % 2 === 0 ? `FF${ivory}` : 'FFFFFFFF' } };
+            cell.border = { bottom: { style: 'hair', color: { argb: `FF${sageLight}` } } };
+          });
+        }
+        columns.forEach((column, index) => {
+          if (column.numeric) {
+            for (let rowNumber = headerRow + 1; rowNumber <= lastRow; rowNumber++) {
+              sheet.getCell(rowNumber, index + 1).numFmt = '#,##0';
+            }
+          }
+        });
+      }
+
+      const checklist = activeMode === 'nikah' ? state.pernikahan : state.lamaran;
+      const timeline = activeMode === 'nikah' ? state.pernikahan : state.lamaran;
+      const checklistName = activeMode === 'nikah' ? 'Checklist Nikah' : 'Checklist Lamaran';
+      const timelineName = activeMode === 'nikah' ? 'Timeline & Persiapan' : 'Timeline Lamaran';
+      const totalEst = state.budget.reduce((sum, item) => sum + Number(item.est || 0), 0);
+      const totalAct = state.budget.reduce((sum, item) => sum + Number(item.act || 0), 0);
+      const sisa = totalEst - totalAct;
+      const hadir = state.tamu.filter(item => item.rsvp === 'Hadir').length;
+      const menunggu = state.tamu.filter(item => item.rsvp === 'Menunggu').length;
+      const tidakHadir = state.tamu.filter(item => item.rsvp === 'Tidak Hadir').length;
+      const checklistDone = checklist.filter(item => item.done).length;
+      const seserahanReady = state.seserahan.filter(item => item.status === 'Siap').length;
+      const progressPct = checklist.length ? Math.round((checklistDone / checklist.length) * 100) : 0;
+
+      const dashboard = workbook.addWorksheet('Dashboard');
+      const dashboardColumns = [
+        { header: '', width: 22 }, { header: '', width: 18 }, { header: '', width: 3 },
+        { header: '', width: 22 }, { header: '', width: 18 }, { header: '', width: 3 },
+        { header: '', width: 22 }, { header: '', width: 18 }
+      ];
+      styleSheet(dashboard, 'SERUNI — WEDDING & LAMARAN PLANNER DASHBOARD', 'Ringkasan eksekutif progres lamaran, seserahan, anggaran pernikahan, dan konfirmasi tamu.', dashboardColumns, 4);
+      dashboard.getCell(4, 2).value = 'PROGRES CHECKLIST';
+      dashboard.getCell(4, 5).value = 'TOTAL ESTIMASI BUDGET';
+      dashboard.getCell(4, 8).value = 'SISA PEMBAYARAN';
+      dashboard.getCell(5, 2).value = `${progressPct}%`;
+      dashboard.getCell(5, 5).value = totalEst;
+      dashboard.getCell(5, 8).value = sisa;
+      dashboard.getCell(7, 2).value = 'SESERAHAN SIAP';
+      dashboard.getCell(7, 5).value = 'PROGRES TIMELINE';
+      dashboard.getCell(7, 8).value = 'KONFIRMASI TAMU (PAX)';
+      dashboard.getCell(8, 2).value = `${seserahanReady}/${state.seserahan.length}`;
+      dashboard.getCell(8, 5).value = `${checklistDone}/${checklist.length}`;
+      dashboard.getCell(8, 8).value = state.tamu.length;
+      dashboard.getCell(10, 1).value = 'RINGKASAN RSVP (PAX)';
+      dashboard.getCell(10, 2).value = 'Jumlah Pax';
+      dashboard.getCell(10, 4).value = 'STATUS CHECKLIST';
+      dashboard.getCell(10, 5).value = 'Jumlah';
+      dashboard.getCell(11, 1).value = 'Hadir'; dashboard.getCell(11, 2).value = hadir;
+      dashboard.getCell(12, 1).value = 'Menunggu'; dashboard.getCell(12, 2).value = menunggu;
+      dashboard.getCell(13, 1).value = 'Tidak Hadir'; dashboard.getCell(13, 2).value = tidakHadir;
+      dashboard.getCell(11, 4).value = 'Selesai'; dashboard.getCell(11, 5).value = checklistDone;
+      dashboard.getCell(12, 4).value = 'Proses'; dashboard.getCell(12, 5).value = checklist.filter(item => !item.done).length;
+      dashboard.getCell(13, 4).value = 'Belum'; dashboard.getCell(13, 5).value = checklist.filter(item => !item.done).length;
+      [4, 7, 10].forEach(rowNumber => {
+        dashboard.getRow(rowNumber).eachCell(cell => {
+          cell.font = { bold: true, color: { argb: `FF${sage}` } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: `FF${sageLight}` } };
+          cell.alignment = { horizontal: 'center', vertical: 'middle' };
+        });
+      });
+      dashboard.getColumn(5).numFmt = '#,##0';
+      dashboard.getColumn(8).numFmt = '#,##0';
+
+      const checklistSheet = workbook.addWorksheet(checklistName);
+      const checklistColumns = [
+        { header: 'No', width: 6 }, { header: 'Kategori', width: 24 }, { header: 'Item Persiapan', width: 38 },
+        { header: 'PIC / Penanggung Jawab', width: 24 }, { header: 'Target Tanggal', width: 18 },
+        { header: 'Prioritas', width: 12 }, { header: 'Status', width: 14 }, { header: 'Catatan / Detail', width: 34 }
+      ];
+      styleSheet(checklistSheet, checklistName.toUpperCase(), `Daftar persiapan ${activeMode === 'nikah' ? 'nikah' : 'lamaran'} dari awal hingga selesai.`, checklistColumns);
+      checklistColumns.forEach((column, index) => checklistSheet.getCell(4, index + 1).value = column.header);
+      checklist.forEach((item, index) => {
+        checklistSheet.addRow([index + 1, item.category || '', item.title || item.name || '', '', item.phase || '', '', item.done ? 'Selesai' : 'Belum', '']);
+      });
+      styleDataRows(checklistSheet, 4, checklistSheet.rowCount, checklistColumns);
+
+      const seserahanSheet = workbook.addWorksheet('Seserahan & Hantaran');
+      const seserahanColumns = [
+        { header: 'No', width: 6 }, { header: 'Pihak', width: 18 }, { header: 'Kategori', width: 24 },
+        { header: 'Nama Barang', width: 34 }, { header: 'Qty', width: 8 }, { header: 'Estimasi Harga', width: 16, numeric: true },
+        { header: 'Realisasi Harga', width: 16, numeric: true }, { header: 'Selisih', width: 16, numeric: true },
+        { header: 'Status', width: 16 }, { header: 'Toko / Catatan', width: 34 }
+      ];
+      styleSheet(seserahanSheet, 'SERUNI — LIST SESERAHAN & HANTARAN', 'Rincian barang seserahan, pihak pengirim, estimasi vs realisasi harga, dan status pembelian.', seserahanColumns);
+      seserahanColumns.forEach((column, index) => seserahanSheet.getCell(4, index + 1).value = column.header);
+      state.seserahan.forEach((item, index) => {
+        const realisasi = item.status === 'Siap' || item.status === 'Sudah Beli' ? Number(item.price || 0) : 0;
+        seserahanSheet.addRow([index + 1, item.buyer || '', item.category || '', item.name || '', 1, Number(item.price || 0), realisasi, Number(item.price || 0) - realisasi, item.status || '', '']);
+      });
+      styleDataRows(seserahanSheet, 4, seserahanSheet.rowCount, seserahanColumns);
+
+      const timelineSheet = workbook.addWorksheet(timelineName);
+      const timelineColumns = [
+        { header: 'No', width: 6 }, { header: 'Periode', width: 18 }, { header: 'Kategori', width: 24 },
+        { header: 'Tugas / Aktivitas', width: 40 }, { header: 'PIC', width: 24 }, { header: 'Status', width: 14 }, { header: 'Catatan', width: 34 }
+      ];
+      styleSheet(timelineSheet, timelineName.toUpperCase(), 'Roadmap persiapan dari awal hingga Hari-H.', timelineColumns);
+      timelineColumns.forEach((column, index) => timelineSheet.getCell(4, index + 1).value = column.header);
+      timeline.forEach((item, index) => timelineSheet.addRow([index + 1, item.phase || (activeMode === 'lamaran' ? 'Lamaran' : ''), item.category || '', item.title || '', '', item.done ? 'Selesai' : 'Belum', '']));
+      styleDataRows(timelineSheet, 4, timelineSheet.rowCount, timelineColumns);
+
+      const budgetSheet = workbook.addWorksheet('Kalkulator Budget');
+      const budgetColumns = [
+        { header: 'No', width: 6 }, { header: 'Kategori', width: 24 }, { header: 'Item / Vendor', width: 38 },
+        { header: 'Estimasi Budget', width: 18, numeric: true }, { header: 'Realisasi Biaya', width: 18, numeric: true },
+        { header: 'DP / Terbayar', width: 18, numeric: true }, { header: 'Sisa Pembayaran', width: 18, numeric: true },
+        { header: 'Selisih', width: 18, numeric: true }, { header: 'Status Bayar', width: 16 }
+      ];
+      styleSheet(budgetSheet, 'SERUNI — KALKULATOR BUDGET PERNIKAHAN', 'Pantau estimasi anggaran, realisasi biaya, DP terbayar, sisa tagihan, dan selisih budget.', budgetColumns);
+      budgetColumns.forEach((column, index) => budgetSheet.getCell(4, index + 1).value = column.header);
+      state.budget.forEach((item, index) => budgetSheet.addRow([index + 1, item.category || '', item.item || '', Number(item.est || 0), Number(item.act || 0), Number(item.act || 0), Number(item.est || 0) - Number(item.act || 0), Number(item.est || 0) - Number(item.act || 0), item.status || '']));
+      styleDataRows(budgetSheet, 4, budgetSheet.rowCount, budgetColumns);
+
+      const tamuSheet = workbook.addWorksheet('Daftar Tamu & RSVP');
+      const tamuColumns = [
+        { header: 'No', width: 6 }, { header: 'Nama Tamu / Keluarga', width: 34 }, { header: 'Pihak', width: 20 },
+        { header: 'Grup / Relasi', width: 20 }, { header: 'Kategori', width: 14 }, { header: 'Jml Pax', width: 10 },
+        { header: 'Status RSVP', width: 16 }, { header: 'No. Meja', width: 14 }, { header: 'Catatan', width: 34 }
+      ];
+      styleSheet(tamuSheet, 'SERUNI — DAFTAR TAMU & RSVP', 'Kelola undangan keluarga, rekan kerja, teman, konfirmasi kehadiran, dan pembagian meja.', tamuColumns);
+      tamuColumns.forEach((column, index) => tamuSheet.getCell(4, index + 1).value = column.header);
+      state.tamu.forEach((item, index) => tamuSheet.addRow([index + 1, item.name || '', item.side || '', '', item.category || '', 1, item.rsvp || '', '', '']));
+      styleDataRows(tamuSheet, 4, tamuSheet.rowCount, tamuColumns);
+
+      const vendorSheet = workbook.addWorksheet('Vendor Directory');
+      const vendorColumns = [
+        { header: 'No', width: 6 }, { header: 'Kategori Vendor', width: 24 }, { header: 'Nama Vendor', width: 30 },
+        { header: 'Contact Person', width: 22 }, { header: 'No. WhatsApp / IG', width: 22 },
+        { header: 'Harga Paket', width: 18, numeric: true }, { header: 'Status', width: 14 }, { header: 'Catatan / Keunggulan', width: 38 }
+      ];
+      styleSheet(vendorSheet, 'SERUNI — VENDOR DIRECTORY', 'Daftar kontak, harga paket, Instagram/WA, dan status negosiasi vendor.', vendorColumns);
+      vendorColumns.forEach((column, index) => vendorSheet.getCell(4, index + 1).value = column.header);
+      state.vendors.forEach((item, index) => vendorSheet.addRow([index + 1, item.category || '', item.name || '', '', item.phone || '', Number(item.price || 0), item.deal ? 'DP' : 'Riset', item.note || '']));
+      styleDataRows(vendorSheet, 4, vendorSheet.rowCount, vendorColumns);
+
+      workbook.xlsx.writeBuffer().then(buffer => {
+        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = `Seruni_${activeMode === 'nikah' ? 'Nikah' : 'Lamaran'}_${state.settings.coupleName.replace(/\s+/g, '_')}.xlsx`;
+        anchor.click();
+        URL.revokeObjectURL(url);
+        showToast('Data berhasil diekspor ke Excel');
+      }).catch(error => {
+        console.error('Failed to export Excel:', error);
+        showToast('Excel gagal dibuat.', 'info');
+      });
     }
 
     function exportExcel() {
