@@ -152,6 +152,12 @@
             <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
           </button>
         </div>
+
+        <!-- Mode Switch -->
+        <div class="mb-5 grid grid-cols-2 gap-2 p-1 rounded-2xl bg-sage-100">
+          <button id="mode-lamaran" onclick="switchMode('lamaran')" class="mode-btn py-2 rounded-xl text-xs font-semibold text-sage-700 transition">Lamaran</button>
+          <button id="mode-nikah" onclick="switchMode('nikah')" class="mode-btn py-2 rounded-xl text-xs font-semibold bg-sage-600 text-white shadow-sm transition">Nikah</button>
+        </div>
         <p class="text-xs text-sage-600 mt-1 flex items-center gap-1.5">
           <i data-lucide="calendar" class="w-3.5 h-3.5 text-gold-500"></i>
           <span id="sidebar-wedding-date">20 Nov 2027</span>
@@ -197,10 +203,6 @@
         <i data-lucide="download" class="w-3.5 h-3.5"></i>
         Export Data (JSON)
       </button>
-      <button onclick="confirmResetData()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-rose-600 text-xs font-medium hover:bg-rose-50 transition">
-        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-        Reset ke Data Contoh
-      </button>
       <button id="auth-logout" onclick="logoutAuth()" class="hidden w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-sage-600 text-xs font-medium hover:bg-sage-100 transition">
         <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
         Logout
@@ -226,9 +228,9 @@
       </div>
 
       <!-- Countdown Cards -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+      <div id="countdown-grid" class="grid grid-cols-1 md:grid-cols-1 gap-4 sm:gap-6">
         <!-- Lamaran Countdown -->
-        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-sage-600 to-sage-800 p-6 text-ivory-50 shadow-lg shadow-sage-700/15">
+        <div id="lamaran-countdown-card" class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-sage-600 to-sage-800 p-6 text-ivory-50 shadow-lg shadow-sage-700/15">
           <div class="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-gold-400/15 blur-xl"></div>
           <div class="flex items-center justify-between mb-4">
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-ivory-50/15 text-xs font-medium border border-ivory-50/20">
@@ -240,7 +242,7 @@
         </div>
 
         <!-- Akad/Resepsi Countdown -->
-        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-ivory-50 to-ivory-200 border border-gold-300/60 p-6 text-sage-800 shadow-sm">
+        <div id="wedding-countdown-card" class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-ivory-50 to-ivory-200 border border-gold-300/60 p-6 text-sage-800 shadow-sm">
           <div class="absolute -right-8 -bottom-8 w-36 h-36 rounded-full bg-sage-200/40 blur-xl"></div>
           <div class="flex items-center justify-between mb-4">
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold-400/20 text-gold-600 text-xs font-semibold border border-gold-300/50">
@@ -310,7 +312,7 @@
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         <div class="rounded-2xl bg-ivory-50 border border-sage-200 p-5">
           <div class="flex items-center justify-between mb-3">
-            <h3 class="font-serif text-lg font-semibold text-sage-800">Checklist Lamaran</h3>
+            <h3 id="dash-checklist-title" class="font-serif text-lg font-semibold text-sage-800">Checklist Lamaran</h3>
             <button onclick="switchTab('lamaran')" class="text-xs font-semibold text-gold-600 hover:underline">Lihat →</button>
           </div>
           <div class="w-full h-2 bg-sage-100 rounded-full overflow-hidden mb-2">
@@ -347,7 +349,7 @@
     <section id="tab-lamaran" class="tab-content hidden fade-in space-y-6">
       <div>
         <p class="text-xs font-semibold uppercase tracking-widest text-gold-600 mb-1">Acara Pertunangan</p>
-        <h2 class="font-serif text-3xl font-bold text-sage-800">Checklist Lamaran</h2>
+        <h2 id="lamaran-page-title" class="font-serif text-3xl font-bold text-sage-800">Checklist Lamaran</h2>
         <p class="text-sm text-sage-600 mt-1">Kelola kebutuhan dokumen, pakaian, dekorasi, dan perlengkapan acara lamaran.</p>
       </div>
 
@@ -846,6 +848,12 @@
     };
 
     let state = JSON.parse(JSON.stringify(defaultState));
+    let activeMode = 'nikah';
+    let settings = JSON.parse(JSON.stringify(defaultState.settings));
+    let modeData = {
+      lamaran: prepareEmptyModeState(),
+      nikah: prepareSampleState()
+    };
     let lamaranStatusFilter = 'all';
     let lamaranCatFilter = 'all';
 
@@ -856,6 +864,18 @@
         prepared[key] = (prepared[key] ?? []).map(item => ({ ...item, isSample: true }));
       });
       return prepared;
+    }
+
+    function prepareEmptyModeState() {
+      return {
+        sampleMode: false,
+        lamaran: [],
+        seserahan: [],
+        pernikahan: [],
+        budget: [],
+        tamu: [],
+        vendors: []
+      };
     }
 
     function migrateSampleState(saved) {
@@ -890,6 +910,41 @@
       state[collection].unshift({ ...item, isSample: false });
     }
 
+    function applyModePayload(payload) {
+      if (payload && payload.modeData && payload.settings) {
+        settings = JSON.parse(JSON.stringify(payload.settings));
+        activeMode = payload.activeMode === 'lamaran' ? 'lamaran' : 'nikah';
+        modeData = {
+          lamaran: payload.modeData.lamaran ? migrateSampleState({ ...payload.modeData.lamaran, settings }) : prepareEmptyModeState(),
+          nikah: payload.modeData.nikah ? migrateSampleState({ ...payload.modeData.nikah, settings }) : prepareSampleState()
+        };
+      } else if (payload && payload.settings && payload.lamaran) {
+        settings = JSON.parse(JSON.stringify(payload.settings));
+        activeMode = 'nikah';
+        const oldChecklist = (payload.lamaran ?? []).map(item => ({ ...item, phase: item.phase || 'H-6 Bulan' }));
+        const oldTimeline = payload.pernikahan ?? [];
+        modeData = {
+          lamaran: prepareEmptyModeState(),
+          nikah: migrateSampleState({
+            ...payload,
+            settings,
+            lamaran: [],
+            pernikahan: [...oldChecklist, ...oldTimeline]
+          })
+        };
+      } else {
+        settings = JSON.parse(JSON.stringify(defaultState.settings));
+        activeMode = 'nikah';
+        modeData = {
+          lamaran: prepareEmptyModeState(),
+          nikah: prepareSampleState()
+        };
+      }
+      state = modeData[activeMode];
+      state.settings = settings;
+      updateModeUi();
+    }
+
     async function loadStateFromApi() {
       try {
         const session = await authClient?.auth.getSession();
@@ -899,8 +954,7 @@
         });
         if (!response.ok) throw new Error(`Gagal mengambil data (${response.status})`);
         const saved = await response.json();
-        if (saved && saved.settings && typeof saved === 'object') state = migrateSampleState(saved);
-        else state = prepareSampleState();
+        applyModePayload(saved);
         renderAll();
       } catch (error) {
         console.error('Failed to load state from Supabase:', error);
@@ -911,8 +965,11 @@
 
     async function saveState() {
       renderAll();
+      const { settings: _settings, ...currentModules } = state;
+      modeData[activeMode] = currentModules;
+      const payload = { activeMode, modeData, settings };
       if (demoMode) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
         return;
       }
       try {
@@ -924,7 +981,7 @@
             'Content-Type': 'application/json',
             ...(token ? { Authorization: `Bearer ${token}` } : {})
           },
-          body: JSON.stringify(state)
+          body: JSON.stringify(payload)
         });
         if (!response.ok) throw new Error(`Gagal menyimpan data (${response.status})`);
       } catch (error) {
@@ -1029,8 +1086,9 @@
       document.getElementById('dash-lamaran-date').textContent = formatDateIndo(state.settings.lamaranDate);
       document.getElementById('dash-wedding-date').textContent = formatDateIndo(state.settings.weddingDate);
 
-      const lamTotal = state.lamaran.length;
-      const lamDone = state.lamaran.filter(i => i.done).length;
+      const checklistItems = getChecklistItems();
+      const lamTotal = checklistItems.length;
+      const lamDone = checklistItems.filter(i => i.done).length;
       const sesTotal = state.seserahan.length;
       const sesDone = state.seserahan.filter(i => i.status === 'Siap').length;
       const wedTotal = state.pernikahan.length;
@@ -1070,9 +1128,13 @@
     }
 
     // ==================== LAMARAN LOGIC ====================
+    function getChecklistItems() {
+      return activeMode === 'nikah' ? state.pernikahan : state.lamaran;
+    }
+
     function renderLamaran() {
       const container = document.getElementById('lamaran-list');
-      let items = [...state.lamaran];
+      let items = [...getChecklistItems()];
       if (lamaranStatusFilter === 'pending') items = items.filter(i => !i.done);
       if (lamaranStatusFilter === 'done') items = items.filter(i => i.done);
       if (lamaranCatFilter !== 'all') items = items.filter(i => i.category === lamaranCatFilter);
@@ -1101,25 +1163,29 @@
 
     document.getElementById('form-lamaran').addEventListener('submit', e => {
       e.preventDefault();
-      addUserItem('lamaran', {
+      const checklistSource = activeMode === 'nikah' ? 'pernikahan' : 'lamaran';
+      const item = {
         id: Date.now(),
         title: document.getElementById('lamaran-title').value.trim(),
         category: document.getElementById('lamaran-cat').value,
         done: false
-      }, 'category', document.getElementById('lamaran-cat').value);
+      };
+      if (activeMode === 'nikah') item.phase = 'H-6 Bulan';
+      addUserItem(checklistSource, item, 'category', item.category);
       e.target.reset();
       saveState();
-      showToast('Item lamaran ditambahkan');
+      showToast(activeMode === 'nikah' ? 'Item checklist nikah ditambahkan' : 'Item lamaran ditambahkan');
     });
 
     function toggleLamaran(id) {
-      const item = state.lamaran.find(i => i.id === id);
+      const item = getChecklistItems().find(i => i.id === id);
       if (item) item.done = !item.done;
       saveState();
     }
 
     function deleteLamaran(id) {
-      state.lamaran = state.lamaran.filter(i => i.id !== id);
+      const source = activeMode === 'nikah' ? 'pernikahan' : 'lamaran';
+      state[source] = state[source].filter(i => i.id !== id);
       saveState();
       showToast('Item lamaran dihapus', 'info');
     }
@@ -1513,8 +1579,53 @@
       lucide.createIcons();
     }
 
+    function updateModeUi() {
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.classList.remove('bg-sage-600', 'text-white', 'shadow-sm');
+        btn.classList.add('text-sage-700');
+      });
+      const activeBtn = document.getElementById(`mode-${activeMode}`);
+      activeBtn.classList.add('bg-sage-600', 'text-white', 'shadow-sm');
+      activeBtn.classList.remove('text-sage-700');
+
+      const checklistTitle = activeMode === 'nikah' ? 'Checklist Nikah' : 'Checklist Lamaran';
+      document.getElementById('lamaran-page-title').textContent = checklistTitle;
+      document.getElementById('dash-checklist-title').textContent = checklistTitle;
+      document.querySelector('#nav-menu button[data-tab="lamaran"] span').textContent = checklistTitle;
+      document.getElementById('sidebar-wedding-date').textContent = formatDateIndo(activeMode === 'nikah' ? settings.weddingDate : settings.lamaranDate);
+      document.getElementById('lamaran-countdown-card').classList.toggle('hidden', activeMode !== 'lamaran');
+      document.getElementById('wedding-countdown-card').classList.toggle('hidden', activeMode !== 'nikah');
+      document.getElementById('dash-lamaran-date').textContent = formatDateIndo(settings.lamaranDate);
+      document.getElementById('dash-wedding-date').textContent = formatDateIndo(settings.weddingDate);
+
+      const categorySelect = document.getElementById('lamaran-cat');
+      categorySelect.innerHTML = activeMode === 'nikah'
+        ? '<option value="Venue & Dekorasi">Venue & Dekorasi</option><option value="Katering">Katering</option><option value="Busana & MUA">Busana & MUA</option><option value="Dokumentasi">Dokumentasi</option><option value="Undangan & Souvenir">Undangan & Souvenir</option><option value="Administrasi KUA">Administrasi KUA</option><option value="Entertainment / WO">Entertainment / WO</option>'
+        : '<option value="Dokumen & Administrasi">Dokumen & Administrasi</option><option value="Pakaian & Makeup">Pakaian & Makeup</option><option value="Acara & Lokasi">Acara & Lokasi</option><option value="Perlengkapan">Perlengkapan</option>';
+      const filterSelect = document.getElementById('lamaran-cat-filter');
+      filterSelect.innerHTML = '<option value="all">Semua Kategori</option>' + categorySelect.innerHTML;
+      const weddingCategorySelect = document.getElementById('wed-cat');
+      weddingCategorySelect.innerHTML = activeMode === 'nikah'
+        ? '<option value="Venue & Dekorasi">Venue & Dekorasi</option><option value="Katering">Katering</option><option value="Busana & MUA">Busana & MUA</option><option value="Dokumentasi">Dokumentasi</option><option value="Undangan & Souvenir">Undangan & Souvenir</option><option value="Administrasi KUA">Administrasi KUA</option><option value="Entertainment / WO">Entertainment / WO</option>'
+        : '<option value="Dokumen & Administrasi">Dokumen & Administrasi</option><option value="Pakaian & Makeup">Pakaian & Makeup</option><option value="Acara & Lokasi">Acara & Lokasi</option><option value="Perlengkapan">Perlengkapan</option>';
+      lucide.createIcons();
+    }
+
+    function switchMode(mode) {
+      if (mode === activeMode) return;
+      const { settings: _settings, ...currentModules } = state;
+      modeData[activeMode] = currentModules;
+      activeMode = mode;
+      state = modeData[activeMode] || (mode === 'nikah' ? prepareSampleState() : prepareEmptyModeState());
+      state.settings = settings;
+      updateModeUi();
+      renderAll();
+      saveState();
+    }
+
     // Init
     window.addEventListener('DOMContentLoaded', () => {
+      updateModeUi();
       renderAll();
       loadStateFromApi();
     });
@@ -1591,7 +1702,7 @@
       } catch (_error) {
         demoMode = true;
         const saved = localStorage.getItem(STORAGE_KEY);
-        state = saved ? JSON.parse(saved) : prepareSampleState();
+        applyModePayload(saved ? JSON.parse(saved) : null);
         renderAll();
       }
     }
