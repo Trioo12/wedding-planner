@@ -858,6 +858,27 @@
       return prepared;
     }
 
+    function migrateSampleState(saved) {
+      const migrated = JSON.parse(JSON.stringify(saved));
+      migrated.sampleMode = true;
+      const matchers = {
+        lamaran: (item, sample) => item.title === sample.title && item.category === sample.category,
+        seserahan: (item, sample) => item.name === sample.name && item.category === sample.category,
+        pernikahan: (item, sample) => item.title === sample.title && item.category === sample.category,
+        budget: (item, sample) => item.item === sample.item && item.category === sample.category,
+        tamu: (item, sample) => item.name === sample.name && item.side === sample.side && item.category === sample.category,
+        vendors: (item, sample) => item.name === sample.name && item.category === sample.category
+      };
+
+      Object.keys(matchers).forEach(collection => {
+        migrated[collection] = (migrated[collection] ?? []).map(item => {
+          const isDefault = defaultState[collection].some(sample => matchers[collection](item, sample));
+          return { ...item, isSample: isDefault ? true : (item.isSample === true) };
+        });
+      });
+      return migrated;
+    }
+
     function addUserItem(collection, item, categoryKey, categoryValue) {
       if (state.sampleMode) {
         state[collection] = state[collection].filter(
@@ -876,7 +897,7 @@
         });
         if (!response.ok) throw new Error(`Gagal mengambil data (${response.status})`);
         const saved = await response.json();
-        if (saved && saved.settings && typeof saved === 'object') state = saved;
+        if (saved && saved.settings && typeof saved === 'object') state = migrateSampleState(saved);
         else state = prepareSampleState();
         renderAll();
       } catch (error) {

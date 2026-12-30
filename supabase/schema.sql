@@ -21,6 +21,9 @@ for each row execute function public.set_app_state_updated_at();
 
 alter table public.app_state enable row level security;
 
+grant usage on schema public to service_role;
+grant select, insert, update, delete on table public.app_state to service_role;
+
 create policy "Users can read own app state"
 on public.app_state for select
 to authenticated
