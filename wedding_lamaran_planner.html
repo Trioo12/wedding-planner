@@ -879,11 +879,9 @@
       return migrated;
     }
 
-    function addUserItem(collection, item, categoryKey, categoryValue) {
+    function addUserItem(collection, item, _categoryKey, _categoryValue) {
       if (state.sampleMode) {
-        state[collection] = state[collection].filter(
-          existing => !(existing.isSample && existing[categoryKey] === categoryValue)
-        );
+        state[collection] = state[collection].filter(existing => !existing.isSample);
       }
       state[collection].unshift({ ...item, isSample: false });
     }
