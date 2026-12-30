@@ -871,10 +871,14 @@
       };
 
       Object.keys(matchers).forEach(collection => {
-        migrated[collection] = (migrated[collection] ?? []).map(item => {
+        let items = (migrated[collection] ?? []).map(item => {
           const isDefault = defaultState[collection].some(sample => matchers[collection](item, sample));
           return { ...item, isSample: isDefault ? true : (item.isSample === true) };
         });
+        if (items.some(item => item.isSample !== true)) {
+          items = items.filter(item => item.isSample !== true);
+        }
+        migrated[collection] = items;
       });
       return migrated;
     }
