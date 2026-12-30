@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Seruni — Wedding & Lamaran Planner</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Playfair Display & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            sage: {
+              50: '#F4F7F4',
+              100: '#E5ECE5',
+              200: '#CBD9CB',
+              300: '#A5BEA5',
+              400: '#7D9E7D',
+              500: '#5C7D5C',
+              600: '#476347',
+              700: '#394F39',
+              800: '#2E3F2E',
+              900: '#253325',
+            },
+            ivory: {
+              50: '#FDFCFA',
+              100: '#F9F6F0',
+              200: '#F2ECE1',
+              300: '#E6DCC8',
+            },
+            gold: {
+              300: '#DFC58C',
+              400: '#CFA95E',
+              500: '#B88D3E',
+              600: '#9A722E',
+            }
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #F9F6F0;
+      color: #2E3F2E;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .font-serif {
+      font-family: 'Playfair Display', serif;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F2ECE1;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #A5BEA5;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #5C7D5C;
+    }
+    .tab-active {
+      background-color: #476347;
+      color: #FDFCFA;
+      box-shadow: 0 4px 12px rgba(71, 99, 71, 0.2);
+    }
+    .fade-in {
+      animation: fadeIn 0.25s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Custom checkbox */
+    .custom-checkbox:checked {
+      background-color: #476347;
+      border-color: #476347;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+  <!-- Mobile Top Header -->
+  <header class="lg:hidden sticky top-0 z-30 bg-ivory-50/95 backdrop-blur-md border-b border-sage-200 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-full bg-sage-600 text-ivory-50 flex items-center justify-center shadow-sm">
+        <i data-lucide="heart" class="w-4 h-4 fill-current text-gold-300"></i>
+      </div>
+      <div>
+        <h1 class="font-serif text-lg font-semibold leading-tight text-sage-800">Seruni</h1>
+        <p class="text-[11px] text-sage-500">Wedding & Lamaran Planner</p>
+      </div>
+    </div>
+    <button id="mobile-menu-btn" class="p-2 rounded-xl bg-sage-100 text-sage-700 hover:bg-sage-200 transition">
+      <i data-lucide="menu" class="w-5 h-5"></i>
+    </button>
+  </header>
+
+  <!-- Mobile Sidebar Overlay -->
+  <div id="sidebar-overlay" class="fixed inset-0 bg-sage-900/40 backdrop-blur-xs z-40 hidden lg:hidden"></div>
+
+  <!-- Sidebar Navigation -->
+  <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-72 bg-ivory-50 border-r border-sage-200 flex flex-col justify-between transition-transform duration-300 -translate-x-full lg:translate-x-0">
+    <div class="p-6 overflow-y-auto">
+      <!-- Brand -->
+      <div class="flex items-center justify-between mb-8">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-sage-600 text-ivory-50 flex items-center justify-center shadow-md shadow-sage-600/20 border border-gold-400/40">
+            <i data-lucide="heart" class="w-5 h-5 fill-current text-gold-300"></i>
+          </div>
+          <div>
+            <h1 class="font-serif text-xl font-bold text-sage-800 tracking-tight">Seruni</h1>
+            <p class="text-xs text-gold-600 font-medium tracking-wide uppercase">Wedding Planner</p>
+          </div>
+        </div>
+        <button id="close-sidebar-btn" class="lg:hidden p-1.5 rounded-lg text-sage-500 hover:bg-sage-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Couple Badge -->
+      <div class="mb-6 p-4 rounded-2xl bg-gradient-to-br from-sage-50 to-ivory-200 border border-sage-200/80">
+        <p class="text-[11px] uppercase tracking-wider text-sage-500 font-semibold mb-1">Calon Pengantin</p>
+        <div class="flex items-center justify-between">
+          <p id="couple-name-display" class="font-serif text-base font-semibold text-sage-800">Raka & Nadya</p>
+          <button onclick="openSettingsModal()" class="text-gold-600 hover:text-gold-500 p-1 rounded-lg hover:bg-ivory-50 transition" title="Ubah Nama & Tanggal">
+            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+        <p class="text-xs text-sage-600 mt-1 flex items-center gap-1.5">
+          <i data-lucide="calendar" class="w-3.5 h-3.5 text-gold-500"></i>
+          <span id="sidebar-wedding-date">20 Nov 2027</span>
+        </p>
+      </div>
+
+      <!-- Nav Menu -->
+      <nav class="space-y-1.5" id="nav-menu">
+        <button data-tab="dashboard" class="nav-btn tab-active w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>Dashboard Overview</span>
+        </button>
+        <button data-tab="lamaran" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-sage-700 hover:bg-sage-100 transition-all">
+          <i data-lucide="gem" class="w-4 h-4"></i>
+          <span>Checklist Lamaran</span>
+        </button>
+        <button data-tab="seserahan" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-sage-700 hover:bg-sage-100 transition-all">
+          <i data-lucide="gift" class="w-4 h-4"></i>
+          <span>List Seserahan</span>
+        </button>
+        <button data-tab="pernikahan" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-sage-700 hover:bg-sage-100 transition-all">
+          <i data-lucide="check-square" class="w-4 h-4"></i>
+          <span>Persiapan & Timeline</span>
+        </button>
+        <button data-tab="budget" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-sage-700 hover:bg-sage-100 transition-all">
+          <i data-lucide="wallet" class="w-4 h-4"></i>
+          <span>Kalkulator Budget</span>
+        </button>
+        <button data-tab="tamu" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-sage-700 hover:bg-sage-100 transition-all">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          <span>Daftar Tamu & RSVP</span>
+        </button>
+        <button data-tab="vendor" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-sage-700 hover:bg-sage-100 transition-all">
+          <i data-lucide="store" class="w-4 h-4"></i>
+          <span>Vendor Directory</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Bottom Actions -->
+    <div class="p-4 border-t border-sage-200 bg-ivory-100/80 space-y-2">
+      <button onclick="exportData()" class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-ivory-50 border border-sage-300 text-sage-700 text-xs font-semibold hover:bg-sage-100 transition">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+        Export Data (JSON)
+      </button>
+      <button onclick="confirmResetData()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-rose-600 text-xs font-medium hover:bg-rose-50 transition">
+        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+        Reset ke Data Contoh
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 xl:p-10 max-w-7xl mx-auto w-full">
+
+    <!-- ==================== TAB 1: DASHBOARD ==================== -->
+    <section id="tab-dashboard" class="tab-content fade-in space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-widest text-gold-600 mb-1">Selamat Datang</p>
+          <h2 class="font-serif text-3xl sm:text-4xl font-bold text-sage-800">Ringkasan Persiapan</h2>
+          <p class="text-sm text-sage-600 mt-1">Pantau hitung mundur, progres lamaran, seserahan, anggaran, dan tamu dalam satu tempat.</p>
+        </div>
+        <button onclick="openSettingsModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sage-600 text-ivory-50 text-sm font-medium hover:bg-sage-700 shadow-sm transition self-start sm:self-auto">
+          <i data-lucide="calendar-cog" class="w-4 h-4 text-gold-300"></i>
+          Atur Tanggal Acara
+        </button>
+      </div>
+
+      <!-- Countdown Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+        <!-- Lamaran Countdown -->
+        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-sage-600 to-sage-800 p-6 text-ivory-50 shadow-lg shadow-sage-700/15">
+          <div class="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-gold-400/15 blur-xl"></div>
+          <div class="flex items-center justify-between mb-4">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-ivory-50/15 text-xs font-medium border border-ivory-50/20">
+              <i data-lucide="gem" class="w-3.5 h-3.5 text-gold-300"></i> Menuju Lamaran
+            </span>
+            <span id="dash-lamaran-date" class="text-xs text-sage-100"></span>
+          </div>
+          <div id="countdown-lamaran" class="grid grid-cols-4 gap-2 text-center"></div>
+        </div>
+
+        <!-- Akad/Resepsi Countdown -->
+        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-ivory-50 to-ivory-200 border border-gold-300/60 p-6 text-sage-800 shadow-sm">
+          <div class="absolute -right-8 -bottom-8 w-36 h-36 rounded-full bg-sage-200/40 blur-xl"></div>
+          <div class="flex items-center justify-between mb-4">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold-400/20 text-gold-600 text-xs font-semibold border border-gold-300/50">
+              <i data-lucide="heart" class="w-3.5 h-3.5 fill-current"></i> Menuju Akad & Resepsi
+            </span>
+            <span id="dash-wedding-date" class="text-xs text-sage-600 font-medium"></span>
+          </div>
+          <div id="countdown-wedding" class="grid grid-cols-4 gap-2 text-center"></div>
+        </div>
+      </div>
+
+      <!-- KPI Summary Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <!-- Total Progress -->
+        <div class="rounded-2xl bg-ivory-50 border border-sage-200 p-5 shadow-xs">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold text-sage-500 uppercase tracking-wide">Progres Keseluruhan</span>
+            <div class="w-8 h-8 rounded-xl bg-sage-100 text-sage-600 flex items-center justify-center">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <p id="kpi-progress-pct" class="font-serif text-3xl font-bold text-sage-800">0%</p>
+          <div class="w-full h-2.5 bg-sage-100 rounded-full mt-3 overflow-hidden">
+            <div id="kpi-progress-bar" class="h-full bg-gradient-to-r from-sage-500 to-gold-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <p id="kpi-progress-sub" class="text-xs text-sage-500 mt-2">0 dari 0 item siap</p>
+        </div>
+
+        <!-- Estimasi Budget -->
+        <div class="rounded-2xl bg-ivory-50 border border-sage-200 p-5 shadow-xs">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold text-sage-500 uppercase tracking-wide">Total Estimasi</span>
+            <div class="w-8 h-8 rounded-xl bg-gold-400/20 text-gold-600 flex items-center justify-center">
+              <i data-lucide="wallet" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <p id="kpi-budget-est" class="font-serif text-2xl font-bold text-sage-800">Rp 0</p>
+          <p class="text-xs text-sage-500 mt-2">Akumulasi anggaran acara</p>
+        </div>
+
+        <!-- Sudah Terpakai -->
+        <div class="rounded-2xl bg-ivory-50 border border-sage-200 p-5 shadow-xs">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold text-sage-500 uppercase tracking-wide">Sudah Terpakai</span>
+            <div class="w-8 h-8 rounded-xl bg-sage-100 text-sage-600 flex items-center justify-center">
+              <i data-lucide="credit-card" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <p id="kpi-budget-used" class="font-serif text-2xl font-bold text-sage-800">Rp 0</p>
+          <p id="kpi-budget-rem" class="text-xs text-emerald-700 font-medium mt-2">Sisa: Rp 0</p>
+        </div>
+
+        <!-- Total Tamu -->
+        <div class="rounded-2xl bg-ivory-50 border border-sage-200 p-5 shadow-xs">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold text-sage-500 uppercase tracking-wide">Tamu Undangan</span>
+            <div class="w-8 h-8 rounded-xl bg-sage-100 text-sage-600 flex items-center justify-center">
+              <i data-lucide="users" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <p id="kpi-guests-total" class="font-serif text-3xl font-bold text-sage-800">0</p>
+          <p id="kpi-guests-sub" class="text-xs text-sage-500 mt-2">0 Hadir • 0 Menunggu</p>
+        </div>
+      </div>
+
+      <!-- Module Breakdown Cards -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+        <div class="rounded-2xl bg-ivory-50 border border-sage-200 p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-serif text-lg font-semibold text-sage-800">Checklist Lamaran</h3>
+            <button onclick="switchTab('lamaran')" class="text-xs font-semibold text-gold-600 hover:underline">Lihat →</button>
+          </div>
+          <div class="w-full h-2 bg-sage-100 rounded-full overflow-hidden mb-2">
+            <div id="dash-bar-lamaran" class="h-full bg-sage-500 rounded-full transition-all" style="width: 0%"></div>
+          </div>
+          <p id="dash-text-lamaran" class="text-xs text-sage-600">0/0 selesai</p>
+        </div>
+
+        <div class="rounded-2xl bg-ivory-50 border border-sage-200 p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-serif text-lg font-semibold text-sage-800">Seserahan & Hantaran</h3>
+            <button onclick="switchTab('seserahan')" class="text-xs font-semibold text-gold-600 hover:underline">Lihat →</button>
+          </div>
+          <div class="w-full h-2 bg-sage-100 rounded-full overflow-hidden mb-2">
+            <div id="dash-bar-seserahan" class="h-full bg-gold-400 rounded-full transition-all" style="width: 0%"></div>
+          </div>
+          <p id="dash-text-seserahan" class="text-xs text-sage-600">0/0 siap</p>
+        </div>
+
+        <div class="rounded-2xl bg-ivory-50 border border-sage-200 p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-serif text-lg font-semibold text-sage-800">Persiapan Akad & Resepsi</h3>
+            <button onclick="switchTab('pernikahan')" class="text-xs font-semibold text-gold-600 hover:underline">Lihat →</button>
+          </div>
+          <div class="w-full h-2 bg-sage-100 rounded-full overflow-hidden mb-2">
+            <div id="dash-bar-pernikahan" class="h-full bg-sage-600 rounded-full transition-all" style="width: 0%"></div>
+          </div>
+          <p id="dash-text-pernikahan" class="text-xs text-sage-600">0/0 selesai</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: CHECKLIST LAMARAN ==================== -->
+    <section id="tab-lamaran" class="tab-content hidden fade-in space-y-6">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-widest text-gold-600 mb-1">Acara Pertunangan</p>
+        <h2 class="font-serif text-3xl font-bold text-sage-800">Checklist Lamaran</h2>
+        <p class="text-sm text-sage-600 mt-1">Kelola kebutuhan dokumen, pakaian, dekorasi, dan perlengkapan acara lamaran.</p>
+      </div>
+
+      <!-- Add Form -->
+      <form id="form-lamaran" class="rounded-2xl bg-ivory-50 border border-sage-200 p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-3 shadow-xs">
+        <div class="md:col-span-5">
+          <label class="block text-xs font-semibold text-sage-600 mb-1">Nama Kebutuhan</label>
+          <input type="text" id="lamaran-title" required placeholder="Contoh: Booking Makeup Artist" class="w-full px-3.5 py-2.5 rounded-xl border border-sage-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-400" />
+        </div>
+        <div class="md:col-span-4">
+          <label class="block text-xs font-semibold text-sage-600 mb-1">Kategori</label>
+          <select id="lamaran-cat" class="w-full px-3.5 py-2.5 rounded-xl border border-sage-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-400">
+            <option value="Dokumen & Administrasi">Dokumen & Administrasi</option>
+            <option value="Pakaian & Makeup">Pakaian & Makeup</option>
+            <option value="Acara & Lokasi">Acara & Lokasi</option>
+            <option value="Perlengkapan">Perlengkapan</option>
+          </select>
+        </div>
+        <div class="md:col-span-3 flex items-end">
+          <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-sage-600 text-ivory-50 text-sm font-semibold hover:bg-sage-700 transition flex items-center justify-center gap-2">
+            <i data-lucide="plus" class="w-4 h-4"></i> Tambah Item
+          </button>
+        </div>
+      </form>
+
+      <!-- Filters -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-2" id="lamaran-status-filters">
+          <button data-filter="all" class="filter-lamaran px-3.5 py-1.5 rounded-full text-xs font-semibold bg-sage-600 text-ivory-50 transition">Semua</button>
+          <button data-filter="pending" class="filter-lamaran px-3.5 py-1.5 rounded-full text-xs font-semibold bg-ivory-50 border border-sage-200 text-sage-700 hover:bg-sage-100 transition">Belum</button>
+          <button data-filter="done" class="filter-lamaran px-3.5 py-1.5 rounded-full text-xs font-semibold bg-ivory-50 border border-sage-200 text-sage-700 hover:bg-sage-100 transition">Selesai</button>
+        </div>
+        <select id="lamaran-cat-filter" class="px-3 py-1.5 rounded-xl border border-sage-200 bg-ivory-50 text-xs font-medium text-sage-700 focus:outline-none">
+          <option value="all">Semua Kategori</option>
+          <option value="Dokumen & Administrasi">Dokumen & Administrasi</option>
+          <option value="Pakaian & Makeup">Pakaian & Makeup</option>
+          <option value="Acara & Lokasi">Acara & Lokasi</option>
+          <option value="Perlengkapan">Perlengkapan</option>
+        </select>
+      </div>
+
+      <!-- List Container -->
+      <div id="lamaran-list" class="grid grid-cols-1 gap-2.5"></div>
+    </section>
+
+    <!-- ==================== TAB 3: LIST SESERAHAN ==================== -->
+    <section id="tab-seserahan" class="tab-content hidden fade-in space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-widest text-gold-600 mb-1">Hantaran & Mahar</p>
+          <h2 class="font-serif text-3xl font-bold text-sage-800">List Seserahan & Hantaran</h2>
+          <p class="text-sm text-sage-600 mt-1">Catat barang seserahan, penanggung jawab pembelian, status hias, dan estimasi biaya.</p>
+        </div>
+        <div class="rounded-2xl bg-gold-400/15 border border-gold-300/60 px-4 py-2.5 text-right">
+          <p class="text-[11px] uppercase tracking-wider font-semibold text-gold-600">Total Estimasi Seserahan</p>
+          <p id="seserahan-total-est" class="font-serif text-xl font-bold text-sage-800">Rp 0</p>
+        </div>
+      </div>
+
+      <!-- Add Form -->
+      <form id="form-seserahan" class="rounded-2xl bg-ivory-50 border border-sage-200 p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 shadow-xs">
+        <div class="lg:col-span-3">
+          <label class="block text-xs font-semibold text-sage-600 mb-1">Nama Barang</label>
+          <input type="text" id="ses-name" required placeholder="Contoh: Mukena Silk Premium" class="w-full px-3.5 py-2.5 rounded-xl border border-sage-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-400" />
+        </div>
+        <div class="lg:col-span-3">
+          <label class="block text-xs font-semibold text-sage-600 mb-1">Kategori</label>
+          <select id="ses-cat" class="w-full px-3.5 py-2.5 rounded-xl border border-sage-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-400">
+            <option value="Perlengkapan Ibadah">Perlengkapan Ibadah</option>
+            <option value="Perawatan Diri & Skincare">Perawatan Diri & Skincare</option>
+            <option value="Pakaian & Kain">Pakaian & Kain</option>
+            <option value="Tas & Sepatu">Tas & Sepatu</option>
+            <option value="Makeup & Parfum">Makeup & Parfum</option>
+            <option value="Perhiasan / Logam Mulia">Perhiasan / Logam Mulia</option>
+            <option value="Alat Mandi / Handuk">Alat Mandi / Handuk</option>
+            <option value="Box & Jasa Hias">Box & Jasa Hias</option>
+          </select>
+        </div>
+        <div class="lg:col-span-2">
+          <label class="block text-xs font-semibold text-sage-600 mb-1">Pembeli</label>
+          <select id="ses-buyer" class="w-full px-3.5 py-2.5 rounded-xl border border-sage-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-400">
+            <option value="Pihak Pria">Pihak Pria</option>
+            <option value="Pihak Wanita">Pihak Wanita</option>
+            <option value="Patungan">Patungan</option>
+          </select>
+        </div>
+        <div class="lg:col-span-2">
+          <label class="block text-xs font-semibold text-sage-600 mb-1">Estimasi Harga (Rp)</label>
+          <input type="number" id="ses-price" min="0" value="0" class="w-full px-3.5 py-2.5 rounded-xl border border-sage-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-400" />
+        </div>
+        <div class="lg:col-span-2 flex items-end">
+          <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-sage-600 text-ivory-50 text-sm font-semibold hover:bg-sage-700 transition flex items-center justify-center gap-1.5">
+            <i data-lucide="plus" class="w-4 h-4"></i> Tambah
+          </button>
+        </div>
+      </form>
+
+      <!-- Table -->
+      <div class="rounded-2xl bg-ivory-50 border border-sage-200 overflow-hidden shadow-xs">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-sage-100/70 text-sage-700 text-xs uppercase tracking-wider">
+                <th class="py-3.5 px-4 font-semibold">Nama Barang</th>
+                <th class="py-3.5 px-4 font-semibold">Kategori</th>
+                <th class="py-3.5 px-4 font-semibold">Pembeli</th>
+                <th class="py-3.5 px-4 font-semibold">Estimasi Harga</th>
+                <th class="py-3.5 px-4 font-semibold">Status</th>
+                <th class="py-3.5 px-4 font-semibold text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="seserahan-tbody" class="divide-y divide-sage-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: PERSIAPAN PERNIKAHAN & TIMELINE ==================== -->
+    <section id="tab-pernikahan" class="tab-content hidden fade-in space-y-6">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-widest text-gold-600 mb-1">Akad & Resepsi</p>
+        <h2 class="font-serif text-3xl font-bold text-sage-800">Persiapan Pernikahan & Timeline</h2>
+        <p class="text-sm text-sage-600 mt-1">Atur tugas berdasarkan rentang waktu H-6 Bulan hingga Hari-H agar semua berjalan mulus.</p>
+      </div>
+
+      <!-- Add Form -->
+      <form id="form-pernikahan" class="rounded-2xl bg-ivory-50 border border-sage-200 p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-3 shadow-xs">
+        <div class="md:col-span-4">
+          <label class="block text-xs font-semibold text-sage-600 mb-1">Tugas Persiapan</label>
+          <input type="text" id="wed-title" required placeholder="Contoh: Technical Meeting dengan WO" class="w-full px-3.5 py-2.5 rounded-xl border border-sage-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-400" />
+        </div>
+        <div class="md:col-span-3">
+          <label class="block text-xs font-semibold text-sage-600 mb-1">Kategori</label>
+          <select id="wed-cat" class="w-full px-3.5 py-2.5 rounded-xl border border-sage-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-400">
+            <option value="Venue & Dekorasi">Venue & Dekorasi</option>
+            <option value="Katering">Katering</option>
+            <option value="Busana & MUA">Busana & MUA</option>
+            <option value="Dokumentasi">Dokumentasi</option>
+            <option value="Undangan & Souvenir">Undangan & Souvenir</option>
+            <option value="Administrasi KUA">Administrasi KUA</option>
+            <option value="Entertainment / WO">Entertainment / WO</option>
+          </select>
+        </div>
+        <div class="md:col-span-3">
+          <label class="block text-xs font-semibold text-sage-600 mb-1">Timeline</label>
+          <select id="wed-phase" class="w-full px-3.5 py-2.5 rounded-xl border border-sage-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-400">
+            <option value="H-6 Bulan">H-6 Bulan</option>
+            <option value="H-3 Bulan">H-3 Bulan</option>
+            <option value="H-1 Bulan">H-1 Bulan</option>
+            <option value="H-1 Minggu">H-1 Minggu</option>
+            <option value="Hari-H">Hari-H</option>
+          </select>
+        </div>
+        <div class="md:col-span-2 flex items-end">
+          <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-sage-600 text-ivory-50 text-sm font-semibold hover:bg-sage-700 transition flex items-center justify-center gap-1.5">
+            <i data-lucide="plus" class="w-4 h-4"></i> Tambah
+          </button>
+        </div>
+      </form>
+
+      <!-- Timeline Groups -->
+      <div id="pernikahan-timeline" class="space-y-5"></div>
+    </section>
+
+    <!-- ==================== TAB 5: KALKULATOR BUDGET ==================== -->
+    <section id="tab-budget" class="tab-content hidden fade-in space-y-6">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-widest text-gold-600 mb-1">Keuangan Acara</p>
+        <h2 class="font-serif text-3xl font-bold text-sage-800">Kalkulator Budget & Pengeluaran</h2>
+        <p class="text-sm text-sage-600 mt-1">Bandingkan estimasi biaya dengan realisasi aktual dan pantau status pembayaran.</p>
+      </div>
+
+      <!-- Summary Row -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="rounded-2xl bg-ivory-50 border border-sage-200 p-5">
+          <p class="text-xs font-semibold text-sage-500 uppercase">Total Estimasi</p>
+          <p id="bud-sum-est" class="font-serif text-2xl font-bold text-sage-800 mt-1">Rp 0</p>
+        </div>
+        <div class="rounded-2xl bg-ivory-50 border border-sage-200 p-5">
+          <p class="text-xs font-semibold text-sage-500 uppercase">Total Aktual (Terpakai)</p>
+          <p id="bud-sum-act" class="font-serif text-2xl font-bold text-sage-800 mt-1">Rp 0</p>
+        </div>
+        <div class="rounded-2xl bg-sage-50 border border-sage-300 p-5">
+          <p class="text-xs font-semibold text-sage-600 uppercase">Selisih / Sisa Budget</p>
+          <p id="bud-sum-diff" class="font-serif text-2xl font-bold text-emerald-700 mt-1">Rp 0</p>
+        </div>
+      </div>
+
+      <!-- Add Form -->
+      <form id="form-budget" class="rounded-2xl bg-ivory-50 border border-sage-200 p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 shadow-xs">
+        <div class="lg:col-span-3">
+          <label class="block text-xs font-semibold text-sage-600 mb-1">Item Pengeluaran</label>
+          <input type="text" id="bud-item" required placeholder="Contoh: DP Gedung Serbaguna" class="w-full px-3.5 py-2.5 rounded-xl border border-sage-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-400" />
+        </div>
+        <div class="lg:col-span-2">
+          <label class="block text-xs font-semibold text-sage-600 mb-1">Kategori</label>
+          <input type="text" id="bud-cat" required placeholder="Venue / Katering" class="w-full px-3.5 py-2.5 rounded-xl border border-sage-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-400" />
+        </div>
+        <div class="lg:col-span-2">
+          <label class="block text-xs font-semibold text-sage-600 mb-1">Estimasi (Rp)</label>
+          <input type="number" id="bud-est" min="0" required value="0" class="w-full px-3.5 py-2.5 rounded-xl border border-sage-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-400" />
+        </div>
+        <div class="lg:col-span-2">
+          <label class="block text-xs font-semibold text-sage-600 mb-1">Aktual (Rp)</label>
+          <input type="number" id="bud-act" min="0" value="0" class="w-full px-3.5 py-2.5 rounded-xl border border-sage-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-400" />
+        </div>
+        <div class="lg:col-span-2">
+          <label class="block text-xs font-semibold text-sage-600 mb-1">Status</label>
+          <select id="bud-status" class="w-full px-3.5 py-2.5 rounded-xl border border-sage-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-400">
+            <option value="Belum Bayar">Belum Bayar</option>
+            <option value="DP">DP</option>
+            <option value="Lunas">Lunas</option>
+          </select>
+        </div>
+        <div class="lg:col-span-1 flex items-end">
+          <button type="submit" class="w-full py-2.5 px-3 rounded-xl bg-sage-600 text-ivory-50 text-sm font-semibold hover:bg-sage-700 transition flex items-center justify-center">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </form>
+
+      <!-- Table -->
+      <div class="rounded-2xl bg-ivory-50 border border-sage-200 overflow-hidden shadow-xs">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-sage-100/70 text-sage-700 text-xs uppercase tracking-wider">
+                <th class="py-3.5 px-4 font-semibold">Item</th>
+                <th class="py-3.5 px-4 font-semibold">Kategori</th>
+                <th class="py-3.5 px-4 font-semibold">Estimasi</th>
+                <th class="py-3.5 px-4 font-semibold">Aktual</th>
+                <th class="py-3.5 px-4 font-semibold">Selisih</th>
+                <th class="py-3.5 px-4 font-semibold">Status</th>
+                <th class="py-3.5 px-4 font-semibold text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="budget-tbody" class="divide-y divide-sage-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: DAFTAR TAMU & RSVP ==================== -->
+    <section id="tab-tamu" class="tab-content hidden fade-in space-y-6">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-widest text-gold-600 mb-1">Undangan</p>
+        <h2 class="font-serif text-3xl font-bold text-sage-800">Daftar Tamu & RSVP</h2>
+        <p class="text-sm text-sage-600 mt-1">Kelola daftar tamu keluarga, teman, dan rekan kantor beserta status kehadiran.</p>
+      </div>
+
+      <!-- Mini Stats -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="rounded-2xl bg-ivory-50 border border-sage-200 p-4 text-center">
+          <p class="text-xs text-sage-500 font-medium">Total Tamu</p>
+          <p id="tamu-stat-total" class="font-serif text-2xl font-bold text-sage-800">0</p>
+        </div>
+        <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-center">
+          <p class="text-xs text-emerald-700 font-medium">Hadir</p>
+          <p id="tamu-stat-hadir" class="font-serif text-2xl font-bold text-emerald-800">0</p>
+        </div>
+        <div class="rounded-2xl bg-amber-50 border border-amber-200 p-4 text-center">
+          <p class="text-xs text-amber-700 font-medium">Menunggu</p>
+          <p id="tamu-stat-tunggu" class="font-serif text-2xl font-bold text-amber-800">0</p>
+        </div>
+        <div class="rounded-2xl bg-rose-50 border border-rose-200 p-4 text-center">
+          <p class="text-xs text-rose-700 font-medium">Tidak Hadir</p>
+          <p id="tamu-stat-absen" class="font-serif text-2xl font-bold text-rose-800">0</p>
+        </div>
+      </div>
+
+      <!-- Add Form -->
+      <form id="form-tamu" class="rounded-2xl bg-ivory-50 border border-sage-200 p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 shadow-xs">
+        <div class="lg:col-span-4">
+          <label class="block text-xs font-semibold text-sage-600 mb-1">Nama Tamu / Keluarga</label>
+          <input type="text" id="tamu-name" required placeholder="Contoh: Kel. Bpk. Hendra Wijaya" class="w-full px-3.5 py-2.5 rounded-xl border border-sage-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-400" />
+        </div>
+        <div class="lg:col-span-3">
+          <label class="block text-xs font-semibold text-sage-600 mb-1">Pihak</label>
+          <select id="tamu-side" class="w-full px-3.5 py-2.5 rounded-xl border border-sage-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-400">
+            <option value="Keluarga Pria">Keluarga Pria</option>
+            <option value="Keluarga Wanita">Keluarga Wanita</option>
+            <option value="Teman">Teman</option>
+            <option value="Kantor">Kantor</option>
+          </select>
+        </div>
+        <div class="lg:col-span-2">
+          <label class="block text-xs font-semibold text-sage-600 mb-1">Kategori</label>
+          <select id="tamu-cat" class="w-full px-3.5 py-2.5 rounded-xl border border-sage-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-400">
+            <option value="Reguler">Reguler</option>
+            <option value="VIP">VIP</option>
+          </select>
+        </div>
+        <div class="lg:col-span-2">
+          <label class="block text-xs font-semibold text-sage-600 mb-1">RSVP</label>
+          <select id="tamu-rsvp" class="w-full px-3.5 py-2.5 rounded-xl border border-sage-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-400">
+            <option value="Menunggu">Menunggu</option>
+            <option value="Hadir">Hadir</option>
+            <option value="Tidak Hadir">Tidak Hadir</option>
+          </select>
+        </div>
+        <div class="lg:col-span-1 flex items-end">
+          <button type="submit" class="w-full py-2.5 px-3 rounded-xl bg-sage-600 text-ivory-50 text-sm font-semibold hover:bg-sage-700 transition flex items-center justify-center">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </form>
+
+      <!-- Table -->
+      <div class="rounded-2xl bg-ivory-50 border border-sage-200 overflow-hidden shadow-xs">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-sage-100/70 text-sage-700 text-xs uppercase tracking-wider">
+                <th class="py-3.5 px-4 font-semibold">Nama Tamu</th>
+                <th class="py-3.5 px-4 font-semibold">Pihak</th>
+                <th class="py-3.5 px-4 font-semibold">Kategori</th>
+                <th class="py-3.5 px-4 font-semibold">Status RSVP</th>
+                <th class="py-3.5 px-4 font-semibold text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tamu-tbody" class="divide-y divide-sage-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 7: VENDOR DIRECTORY ==================== -->
+    <section id="tab-vendor" class="tab-content hidden fade-in space-y-6">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-widest text-gold-600 mb-1">Kontak Penting</p>
+        <h2 class="font-serif text-3xl font-bold text-sage-800">Vendor Directory</h2>
+        <p class="text-sm text-sage-600 mt-1">Simpan daftar vendor, nomor WhatsApp, harga paket, catatan, dan status kesepakatan.</p>
+      </div>
+
+      <!-- Add Form -->
+      <form id="form-vendor" class="rounded-2xl bg-ivory-50 border border-sage-200 p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 shadow-xs">
+        <div class="lg:col-span-3">
+          <label class="block text-xs font-semibold text-sage-600 mb-1">Nama Vendor</label>
+          <input type="text" id="ven-name" required placeholder="Contoh: Studio Lensa Senja" class="w-full px-3.5 py-2.5 rounded-xl border border-sage-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-400" />
+        </div>
+        <div class="lg:col-span-2">
+          <label class="block text-xs font-semibold text-sage-600 mb-1">Kategori</label>
+          <input type="text" id="ven-cat" required placeholder="Dokumentasi" class="w-full px-3.5 py-2.5 rounded-xl border border-sage-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-400" />
+        </div>
+        <div class="lg:col-span-2">
+          <label class="block text-xs font-semibold text-sage-600 mb-1">No. WA / Kontak</label>
+          <input type="text" id="ven-phone" required placeholder="08123456789" class="w-full px-3.5 py-2.5 rounded-xl border border-sage-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-400" />
+        </div>
+        <div class="lg:col-span-2">
+          <label class="block text-xs font-semibold text-sage-600 mb-1">Harga Paket (Rp)</label>
+          <input type="number" id="ven-price" min="0" value="0" class="w-full px-3.5 py-2.5 rounded-xl border border-sage-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-400" />
+        </div>
+        <div class="lg:col-span-3">
+          <label class="block text-xs font-semibold text-sage-600 mb-1">Catatan</label>
+          <input type="text" id="ven-note" placeholder="Include album & drone" class="w-full px-3.5 py-2.5 rounded-xl border border-sage-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-400" />
+        </div>
+        <div class="lg:col-span-12 flex justify-end">
+          <button type="submit" class="py-2.5 px-5 rounded-xl bg-sage-600 text-ivory-50 text-sm font-semibold hover:bg-sage-700 transition flex items-center gap-2">
+            <i data-lucide="plus" class="w-4 h-4"></i> Simpan Vendor
+          </button>
+        </div>
+      </form>
+
+      <!-- Vendor Cards Grid -->
+      <div id="vendor-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+    </section>
+
+  </main>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-sage-900/50 backdrop-blur-xs p-4">
+    <div class="bg-ivory-50 rounded-3xl border border-sage-200 max-w-md w-full p-6 shadow-2xl fade-in">
+      <div class="flex items-center justify-between mb-5">
+        <h3 class="font-serif text-2xl font-bold text-sage-800">Pengaturan Acara</h3>
+        <button onclick="closeSettingsModal()" class="p-1.5 rounded-lg text-sage-500 hover:bg-sage-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="form-settings" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-sage-600 mb-1">Nama Pasangan</label>
+          <input type="text" id="set-couple" required class="w-full px-3.5 py-2.5 rounded-xl border border-sage-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-400" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-sage-600 mb-1">Tanggal Lamaran</label>
+          <input type="date" id="set-lamaran-date" required class="w-full px-3.5 py-2.5 rounded-xl border border-sage-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-400" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-sage-600 mb-1">Tanggal Akad & Resepsi</label>
+          <input type="date" id="set-wedding-date" required class="w-full px-3.5 py-2.5 rounded-xl border border-sage-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-400" />
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeSettingsModal()" class="flex-1 py-2.5 rounded-xl border border-sage-300 text-sage-700 text-sm font-semibold hover:bg-sage-100 transition">Batal</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-sage-600 text-ivory-50 text-sm font-semibold hover:bg-sage-700 transition">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Reset Modal -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-sage-900/50 backdrop-blur-xs p-4">
+    <div class="bg-ivory-50 rounded-3xl border border-sage-200 max-w-sm w-full p-6 shadow-2xl fade-in text-center">
+      <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4">
+        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+      </div>
+      <h3 class="font-serif text-xl font-bold text-sage-800 mb-2">Reset ke Data Contoh?</h3>
+      <p class="text-sm text-sage-600 mb-6">Semua perubahan yang sudah kamu simpan akan diganti kembali dengan data awal.</p>
+      <div class="flex gap-2">
+        <button onclick="closeResetModal()" class="flex-1 py-2.5 rounded-xl border border-sage-300 text-sage-700 text-sm font-semibold hover:bg-sage-100 transition">Batal</button>
+        <button onclick="executeResetData()" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700 transition">Ya, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'seruni_wedding_planner_v1';
+
+    // Data Contoh Realistis dalam Bahasa Indonesia
+    const defaultState = {
+      settings: {
+        coupleName: 'Raka & Nadya',
+        lamaranDate: '2027-05-15',
+        weddingDate: '2027-11-20'
+      },
+      lamaran: [
+        { id: 1, title: 'Cincin Tunangan & Box Velvet', category: 'Pakaian & Makeup', done: true },
+        { id: 2, title: 'Kebaya Lamaran & Batik Seragam Keluarga', category: 'Pakaian & Makeup', done: true },
+        { id: 3, title: 'Susunan Acara & Teks MC Lamaran', category: 'Dokumen & Administrasi', done: false },
+        { id: 4, title: 'Dekorasi Backdrop Rustic Sage', category: 'Acara & Lokasi', done: false },
+        { id: 5, title: 'Catering Prasmanan 50 Pax', category: 'Acara & Lokasi', done: false },
+        { id: 6, title: 'Fotografer & Videografer Lamaran', category: 'Acara & Lokasi', done: true },
+        { id: 7, title: 'Meja Seserahan & Taplak Ivory', category: 'Perlengkapan', done: false }
+      ],
+      seserahan: [
+        { id: 1, name: 'Mukena Silk Premium & Sajadah', category: 'Perlengkapan Ibadah', buyer: 'Pihak Pria', price: 850000, status: 'Siap' },
+        { id: 2, name: 'Al-Quran Custom Nama Gold', category: 'Perlengkapan Ibadah', buyer: 'Pihak Pria', price: 350000, status: 'Siap' },
+        { id: 3, name: 'Set Skincare Lengkap (5 pcs)', category: 'Perawatan Diri & Skincare', buyer: 'Pihak Pria', price: 1200000, status: 'Sudah Beli' },
+        { id: 4, name: 'Tas Pesta & Heels Ivory', category: 'Tas & Sepatu', buyer: 'Pihak Pria', price: 1450000, status: 'Sedang Dihias' },
+        { id: 5, name: 'Logam Mulia Antam 5 Gram', category: 'Perhiasan / Logam Mulia', buyer: 'Pihak Pria', price: 7500000, status: 'Belum Beli' },
+        { id: 6, name: 'Sewa 10 Box Akrilik & Jasa Hias', category: 'Box & Jasa Hias', buyer: 'Pihak Wanita', price: 950000, status: 'Sedang Dihias' },
+        { id: 7, name: 'Handuk Couple Bordir & Sabun SPA', category: 'Alat Mandi / Handuk', buyer: 'Pihak Pria', price: 450000, status: 'Sudah Beli' }
+      ],
+      pernikahan: [
+        { id: 1, title: 'Booking Venue / Gedung Resepsi', category: 'Venue & Dekorasi', phase: 'H-6 Bulan', done: true },
+        { id: 2, title: 'Pilih Paket Wedding Organizer (WO)', category: 'Entertainment / WO', phase: 'H-6 Bulan', done: true },
+        { id: 3, title: 'Food Tasting & Deal Vendor Katering', category: 'Katering', phase: 'H-3 Bulan', done: false },
+        { id: 4, title: 'Fitting Busana Akad & Resepsi', category: 'Busana & MUA', phase: 'H-3 Bulan', done: false },
+        { id: 5, title: 'Daftar Nikah di KUA (Formulir N1-N4)', category: 'Administrasi KUA', phase: 'H-1 Bulan', done: false },
+        { id: 6, title: 'Cetak Undangan & Sebar Undangan Digital', category: 'Undangan & Souvenir', phase: 'H-1 Bulan', done: false },
+        { id: 7, title: 'Technical Meeting Semua Vendor', category: 'Entertainment / WO', phase: 'H-1 Minggu', done: false },
+        { id: 8, title: 'Gladi Resik & Persiapan Mahar', category: 'Administrasi KUA', phase: 'Hari-H', done: false }
+      ],
+      budget: [
+        { id: 1, item: 'Venue & Gedung Serbaguna', category: 'Venue', est: 25000000, act: 25000000, status: 'Lunas' },
+        { id: 2, item: 'Katering 400 Pax', category: 'Katering', est: 40000000, act: 15000000, status: 'DP' },
+        { id: 3, item: 'Dekorasi Akad & Resepsi', category: 'Dekorasi', est: 18000000, act: 5000000, status: 'DP' },
+        { id: 4, item: 'Dokumentasi Foto & Video', category: 'Dokumentasi', est: 12000000, act: 4000000, status: 'DP' },
+        { id: 5, item: 'Busana, MUA & Attire Keluarga', category: 'Busana', est: 15000000, act: 0, status: 'Belum Bayar' },
+        { id: 6, item: 'Undangan & Souvenir', category: 'Undangan', est: 6000000, act: 0, status: 'Belum Bayar' }
+      ],
+      tamu: [
+        { id: 1, name: 'Kel. Bpk. H. Ahmad Fauzi', side: 'Keluarga Pria', category: 'VIP', rsvp: 'Hadir' },
+        { id: 2, name: 'Kel. Ibu Siti Aminah', side: 'Keluarga Wanita', category: 'VIP', rsvp: 'Hadir' },
+        { id: 3, name: 'Dimas & Pasangan', side: 'Teman', category: 'Reguler', rsvp: 'Hadir' },
+        { id: 4, name: 'Rina Kusuma', side: 'Kantor', category: 'Reguler', rsvp: 'Menunggu' },
+        { id: 5, name: 'Budi Santoso', side: 'Kantor', category: 'Reguler', rsvp: 'Tidak Hadir' }
+      ],
+      vendors: [
+        { id: 1, name: 'Graha Seruni Hall', category: 'Venue', phone: '081234567890', price: 25000000, note: 'Kapasitas 600 orang, parkir luas', deal: true },
+        { id: 2, name: 'Lensa Senja Studio', category: 'Dokumentasi', phone: '085678901234', price: 12000000, note: 'Include album & cinematic video', deal: true },
+        { id: 3, name: 'Mahar & Hantaran Ivory', category: 'Seserahan', phone: '087812345678', price: 950000, note: 'Sewa 10 box akrilik sage gold', deal: false }
+      ]
+    };
+
+    let state = loadState();
+    let lamaranStatusFilter = 'all';
+    let lamaranCatFilter = 'all';
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {
+        console.error('Failed to load state:', e);
+      }
+      return JSON.parse(JSON.stringify(defaultState));
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+    }
+
+    function formatRupiah(num) {
+      return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+    }
+
+    function formatDateIndo(dateStr) {
+      if (!dateStr) return '-';
+      const d = new Date(dateStr + 'T00:00:00');
+      return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const color = type === 'success' ? 'bg-sage-700 text-ivory-50' : 'bg-rose-600 text-white';
+      toast.className = `${color} px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 fade-in`;
+      toast.innerHTML = `<i data-lucide="${type === 'success' ? 'check-circle' : 'info'}" class="w-4 h-4"></i> ${msg}`;
+      container.appendChild(toast);
+      lucide.createIcons();
+      setTimeout(() => toast.remove(), 2600);
+    }
+
+    // Navigation & Mobile Sidebar
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('tab-active');
+        btn.classList.add('text-sage-700', 'hover:bg-sage-100');
+        if (btn.dataset.tab === tabName) {
+          btn.classList.add('tab-active');
+          btn.classList.remove('text-sage-700', 'hover:bg-sage-100');
+        }
+      });
+
+      // Close mobile sidebar
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebar-overlay').classList.add('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.remove('-translate-x-full');
+      document.getElementById('sidebar-overlay').classList.remove('hidden');
+    });
+    document.getElementById('close-sidebar-btn').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebar-overlay').classList.add('hidden');
+    });
+    document.getElementById('sidebar-overlay').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebar-overlay').classList.add('hidden');
+    });
+
+    // Countdown Timer
+    function getCountdownParts(targetDateStr) {
+      const target = new Date(targetDateStr + 'T08:00:00').getTime();
+      const now = Date.now();
+      const diff = Math.max(0, target - now);
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const mins = Math.floor((diff / (1000 * 60)) % 60);
+      const secs = Math.floor((diff / 1000) % 60);
+      return { days, hours, mins, secs };
+    }
+
+    function renderCountdowns() {
+      const l = getCountdownParts(state.settings.lamaranDate);
+      const w = getCountdownParts(state.settings.weddingDate);
+
+      document.getElementById('countdown-lamaran').innerHTML = `
+        <div class="bg-ivory-50/10 rounded-2xl py-3"><div class="font-serif text-2xl sm:text-3xl font-bold">${l.days}</div><div class="text-[11px] text-sage-200 uppercase">Hari</div></div>
+        <div class="bg-ivory-50/10 rounded-2xl py-3"><div class="font-serif text-2xl sm:text-3xl font-bold">${l.hours}</div><div class="text-[11px] text-sage-200 uppercase">Jam</div></div>
+        <div class="bg-ivory-50/10 rounded-2xl py-3"><div class="font-serif text-2xl sm:text-3xl font-bold">${l.mins}</div><div class="text-[11px] text-sage-200 uppercase">Menit</div></div>
+        <div class="bg-ivory-50/10 rounded-2xl py-3"><div class="font-serif text-2xl sm:text-3xl font-bold">${l.secs}</div><div class="text-[11px] text-sage-200 uppercase">Detik</div></div>
+      `;
+      document.getElementById('countdown-wedding').innerHTML = `
+        <div class="bg-white/70 border border-gold-300/40 rounded-2xl py-3"><div class="font-serif text-2xl sm:text-3xl font-bold text-sage-800">${w.days}</div><div class="text-[11px] text-sage-500 uppercase">Hari</div></div>
+        <div class="bg-white/70 border border-gold-300/40 rounded-2xl py-3"><div class="font-serif text-2xl sm:text-3xl font-bold text-sage-800">${w.hours}</div><div class="text-[11px] text-sage-500 uppercase">Jam</div></div>
+        <div class="bg-white/70 border border-gold-300/40 rounded-2xl py-3"><div class="font-serif text-2xl sm:text-3xl font-bold text-sage-800">${w.mins}</div><div class="text-[11px] text-sage-500 uppercase">Menit</div></div>
+        <div class="bg-white/70 border border-gold-300/40 rounded-2xl py-3"><div class="font-serif text-2xl sm:text-3xl font-bold text-sage-800">${w.secs}</div><div class="text-[11px] text-sage-500 uppercase">Detik</div></div>
+      `;
+    }
+    setInterval(renderCountdowns, 1000);
+
+    // Render Dashboard
+    function renderDashboard() {
+      document.getElementById('couple-name-display').textContent = state.settings.coupleName;
+      document.getElementById('sidebar-wedding-date').textContent = formatDateIndo(state.settings.weddingDate);
+      document.getElementById('dash-lamaran-date').textContent = formatDateIndo(state.settings.lamaranDate);
+      document.getElementById('dash-wedding-date').textContent = formatDateIndo(state.settings.weddingDate);
+
+      const lamTotal = state.lamaran.length;
+      const lamDone = state.lamaran.filter(i => i.done).length;
+      const sesTotal = state.seserahan.length;
+      const sesDone = state.seserahan.filter(i => i.status === 'Siap').length;
+      const wedTotal = state.pernikahan.length;
+      const wedDone = state.pernikahan.filter(i => i.done).length;
+
+      const allTotal = lamTotal + sesTotal + wedTotal;
+      const allDone = lamDone + sesDone + wedDone;
+      const allPct = allTotal ? Math.round((allDone / allTotal) * 100) : 0;
+
+      document.getElementById('kpi-progress-pct').textContent = `${allPct}%`;
+      document.getElementById('kpi-progress-bar').style.width = `${allPct}%`;
+      document.getElementById('kpi-progress-sub').textContent = `${allDone} dari ${allTotal} item siap`;
+
+      const lamPct = lamTotal ? Math.round((lamDone / lamTotal) * 100) : 0;
+      const sesPct = sesTotal ? Math.round((sesDone / sesTotal) * 100) : 0;
+      const wedPct = wedTotal ? Math.round((wedDone / wedTotal) * 100) : 0;
+
+      document.getElementById('dash-bar-lamaran').style.width = `${lamPct}%`;
+      document.getElementById('dash-text-lamaran').textContent = `${lamDone}/${lamTotal} selesai (${lamPct}%)`;
+      document.getElementById('dash-bar-seserahan').style.width = `${sesPct}%`;
+      document.getElementById('dash-text-seserahan').textContent = `${sesDone}/${sesTotal} siap (${sesPct}%)`;
+      document.getElementById('dash-bar-pernikahan').style.width = `${wedPct}%`;
+      document.getElementById('dash-text-pernikahan').textContent = `${wedDone}/${wedTotal} selesai (${wedPct}%)`;
+
+      const totalEst = state.budget.reduce((a, b) => a + Number(b.est), 0);
+      const totalAct = state.budget.reduce((a, b) => a + Number(b.act), 0);
+      const sisa = totalEst - totalAct;
+      document.getElementById('kpi-budget-est').textContent = formatRupiah(totalEst);
+      document.getElementById('kpi-budget-used').textContent = formatRupiah(totalAct);
+      document.getElementById('kpi-budget-rem').textContent = `Sisa: ${formatRupiah(sisa)}`;
+
+      const gTotal = state.tamu.length;
+      const gHadir = state.tamu.filter(g => g.rsvp === 'Hadir').length;
+      const gTunggu = state.tamu.filter(g => g.rsvp === 'Menunggu').length;
+      document.getElementById('kpi-guests-total').textContent = gTotal;
+      document.getElementById('kpi-guests-sub').textContent = `${gHadir} Hadir • ${gTunggu} Menunggu`;
+    }
+
+    // ==================== LAMARAN LOGIC ====================
+    function renderLamaran() {
+      const container = document.getElementById('lamaran-list');
+      let items = [...state.lamaran];
+      if (lamaranStatusFilter === 'pending') items = items.filter(i => !i.done);
+      if (lamaranStatusFilter === 'done') items = items.filter(i => i.done);
+      if (lamaranCatFilter !== 'all') items = items.filter(i => i.category === lamaranCatFilter);
+
+      if (!items.length) {
+        container.innerHTML = `<div class="rounded-2xl bg-ivory-50 border border-dashed border-sage-300 p-8 text-center text-sm text-sage-500">Belum ada item yang sesuai filter.</div>`;
+        return;
+      }
+
+      container.innerHTML = items.map(item => `
+        <div class="rounded-2xl bg-ivory-50 border border-sage-200 px-4 py-3.5 flex items-center justify-between gap-3 hover:border-sage-300 transition">
+          <div class="flex items-center gap-3 min-w-0">
+            <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleLamaran(${item.id})" class="w-5 h-5 rounded-md border-sage-300 accent-sage-600 cursor-pointer shrink-0" />
+            <div class="min-w-0">
+              <p class="text-sm font-medium ${item.done ? 'line-through text-sage-400' : 'text-sage-800'} truncate">${item.title}</p>
+              <span class="inline-block mt-0.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-sage-100 text-sage-600">${item.category}</span>
+            </div>
+          </div>
+          <button onclick="deleteLamaran(${item.id})" class="p-2 rounded-xl text-rose-500 hover:bg-rose-50 transition shrink-0" title="Hapus">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    document.getElementById('form-lamaran').addEventListener('submit', e => {
+      e.preventDefault();
+      state.lamaran.unshift({
+        id: Date.now(),
+        title: document.getElementById('lamaran-title').value.trim(),
+        category: document.getElementById('lamaran-cat').value,
+        done: false
+      });
+      e.target.reset();
+      saveState();
+      showToast('Item lamaran ditambahkan');
+    });
+
+    function toggleLamaran(id) {
+      const item = state.lamaran.find(i => i.id === id);
+      if (item) item.done = !item.done;
+      saveState();
+    }
+
+    function deleteLamaran(id) {
+      state.lamaran = state.lamaran.filter(i => i.id !== id);
+      saveState();
+      showToast('Item lamaran dihapus', 'info');
+    }
+
+    document.querySelectorAll('.filter-lamaran').forEach(btn => {
+      btn.addEventListener('click', () => {
+        lamaranStatusFilter = btn.dataset.filter;
+        document.querySelectorAll('.filter-lamaran').forEach(b => {
+          b.className = 'filter-lamaran px-3.5 py-1.5 rounded-full text-xs font-semibold bg-ivory-50 border border-sage-200 text-sage-700 hover:bg-sage-100 transition';
+        });
+        btn.className = 'filter-lamaran px-3.5 py-1.5 rounded-full text-xs font-semibold bg-sage-600 text-ivory-50 transition';
+        renderLamaran();
+      });
+    });
+    document.getElementById('lamaran-cat-filter').addEventListener('change', e => {
+      lamaranCatFilter = e.target.value;
+      renderLamaran();
+    });
+
+    // ==================== SESERAHAN LOGIC ====================
+    function renderSeserahan() {
+      const tbody = document.getElementById('seserahan-tbody');
+      const total = state.seserahan.reduce((a, b) => a + Number(b.price), 0);
+      document.getElementById('seserahan-total-est').textContent = formatRupiah(total);
+
+      if (!state.seserahan.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-sage-500">Belum ada daftar seserahan.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = state.seserahan.map(s => `
+        <tr class="hover:bg-sage-50/60 transition">
+          <td class="py-3.5 px-4 font-medium text-sage-800">${s.name}</td>
+          <td class="py-3.5 px-4"><span class="text-xs px-2.5 py-1 rounded-full bg-sage-100 text-sage-700 font-medium">${s.category}</span></td>
+          <td class="py-3.5 px-4 text-sage-600 text-xs font-medium">${s.buyer}</td>
+          <td class="py-3.5 px-4 font-medium text-sage-800">${formatRupiah(s.price)}</td>
+          <td class="py-3.5 px-4">
+            <select onchange="updateSesStatus(${s.id}, this.value)" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-sage-200 bg-white focus:outline-none">
+              <option value="Belum Beli" ${s.status === 'Belum Beli' ? 'selected' : ''}>Belum Beli</option>
+              <option value="Sudah Beli" ${s.status === 'Sudah Beli' ? 'selected' : ''}>Sudah Beli</option>
+              <option value="Sedang Dihias" ${s.status === 'Sedang Dihias' ? 'selected' : ''}>Sedang Dihias</option>
+              <option value="Siap" ${s.status === 'Siap' ? 'selected' : ''}>Siap</option>
+            </select>
+          </td>
+          <td class="py-3.5 px-4 text-right">
+            <button onclick="deleteSeserahan(${s.id})" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 transition">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    document.getElementById('form-seserahan').addEventListener('submit', e => {
+      e.preventDefault();
+      state.seserahan.unshift({
+        id: Date.now(),
+        name: document.getElementById('ses-name').value.trim(),
+        category: document.getElementById('ses-cat').value,
+        buyer: document.getElementById('ses-buyer').value,
+        price: Number(document.getElementById('ses-price').value) || 0,
+        status: 'Belum Beli'
+      });
+      e.target.reset();
+      saveState();
+      showToast('Barang seserahan ditambahkan');
+    });
+
+    function updateSesStatus(id, val) {
+      const s = state.seserahan.find(i => i.id === id);
+      if (s) s.status = val;
+      saveState();
+    }
+    function deleteSeserahan(id) {
+      state.seserahan = state.seserahan.filter(i => i.id !== id);
+      saveState();
+      showToast('Barang seserahan dihapus', 'info');
+    }
+
+    // ==================== PERNIKAHAN & TIMELINE ====================
+    const phases = ['H-6 Bulan', 'H-3 Bulan', 'H-1 Bulan', 'H-1 Minggu', 'Hari-H'];
+
+    function renderPernikahan() {
+      const container = document.getElementById('pernikahan-timeline');
+      container.innerHTML = phases.map(phase => {
+        const items = state.pernikahan.filter(i => i.phase === phase);
+        return `
+          <div class="rounded-2xl bg-ivory-50 border border-sage-200 overflow-hidden shadow-xs">
+            <div class="px-5 py-3 bg-sage-100/70 border-b border-sage-200 flex items-center justify-between">
+              <h3 class="font-serif text-lg font-semibold text-sage-800 flex items-center gap-2">
+                <i data-lucide="clock" class="w-4 h-4 text-gold-600"></i> ${phase}
+              </h3>
+              <span class="text-xs font-semibold text-sage-600">${items.filter(i => i.done).length}/${items.length} selesai</span>
+            </div>
+            <div class="divide-y divide-sage-100">
+              ${items.length ? items.map(item => `
+                <div class="px-5 py-3 flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <input type="checkbox" ${item.done ? 'checked' : ''} onchange="togglePernikahan(${item.id})" class="w-4.5 h-4.5 rounded border-sage-300 accent-sage-600 cursor-pointer shrink-0" />
+                    <div class="min-w-0">
+                      <p class="text-sm font-medium ${item.done ? 'line-through text-sage-400' : 'text-sage-800'} truncate">${item.title}</p>
+                      <span class="text-[11px] text-sage-500">${item.category}</span>
+                    </div>
+                  </div>
+                  <button onclick="deletePernikahan(${item.id})" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 transition">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              `).join('') : `<p class="px-5 py-4 text-xs text-sage-400 italic">Belum ada tugas pada fase ini.</p>`}
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    document.getElementById('form-pernikahan').addEventListener('submit', e => {
+      e.preventDefault();
+      state.pernikahan.push({
+        id: Date.now(),
+        title: document.getElementById('wed-title').value.trim(),
+        category: document.getElementById('wed-cat').value,
+        phase: document.getElementById('wed-phase').value,
+        done: false
+      });
+      e.target.reset();
+      saveState();
+      showToast('Tugas pernikahan ditambahkan');
+    });
+
+    function togglePernikahan(id) {
+      const item = state.pernikahan.find(i => i.id === id);
+      if (item) item.done = !item.done;
+      saveState();
+    }
+    function deletePernikahan(id) {
+      state.pernikahan = state.pernikahan.filter(i => i.id !== id);
+      saveState();
+      showToast('Tugas dihapus', 'info');
+    }
+
+    // ==================== BUDGET LOGIC ====================
+    function renderBudget() {
+      const tbody = document.getElementById('budget-tbody');
+      const totalEst = state.budget.reduce((a, b) => a + Number(b.est), 0);
+      const totalAct = state.budget.reduce((a, b) => a + Number(b.act), 0);
+      const diff = totalEst - totalAct;
+
+      document.getElementById('bud-sum-est').textContent = formatRupiah(totalEst);
+      document.getElementById('bud-sum-act').textContent = formatRupiah(totalAct);
+      document.getElementById('bud-sum-diff').textContent = formatRupiah(diff);
+
+      tbody.innerHTML = state.budget.map(b => {
+        const d = Number(b.est) - Number(b.act);
+        return `
+          <tr class="hover:bg-sage-50/60 transition">
+            <td class="py-3.5 px-4 font-medium text-sage-800">${b.item}</td>
+            <td class="py-3.5 px-4 text-xs text-sage-600">${b.category}</td>
+            <td class="py-3.5 px-4 text-sage-700">${formatRupiah(b.est)}</td>
+            <td class="py-3.5 px-4 font-medium text-sage-800">${formatRupiah(b.act)}</td>
+            <td class="py-3.5 px-4 text-xs font-semibold ${d >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${formatRupiah(d)}</td>
+            <td class="py-3.5 px-4">
+              <select onchange="updateBudgetStatus(${b.id}, this.value)" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-sage-200 bg-white focus:outline-none">
+                <option value="Belum Bayar" ${b.status === 'Belum Bayar' ? 'selected' : ''}>Belum Bayar</option>
+                <option value="DP" ${b.status === 'DP' ? 'selected' : ''}>DP</option>
+                <option value="Lunas" ${b.status === 'Lunas' ? 'selected' : ''}>Lunas</option>
+              </select>
+            </td>
+            <td class="py-3.5 px-4 text-right">
+              <button onclick="deleteBudget(${b.id})" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    document.getElementById('form-budget').addEventListener('submit', e => {
+      e.preventDefault();
+      state.budget.unshift({
+        id: Date.now(),
+        item: document.getElementById('bud-item').value.trim(),
+        category: document.getElementById('bud-cat').value.trim(),
+        est: Number(document.getElementById('bud-est').value) || 0,
+        act: Number(document.getElementById('bud-act').value) || 0,
+        status: document.getElementById('bud-status').value
+      });
+      e.target.reset();
+      saveState();
+      showToast('Pos anggaran ditambahkan');
+    });
+
+    function updateBudgetStatus(id, val) {
+      const b = state.budget.find(i => i.id === id);
+      if (b) b.status = val;
+      saveState();
+    }
+    function deleteBudget(id) {
+      state.budget = state.budget.filter(i => i.id !== id);
+      saveState();
+      showToast('Pos anggaran dihapus', 'info');
+    }
+
+    // ==================== TAMU LOGIC ====================
+    function renderTamu() {
+      const total = state.tamu.length;
+      const hadir = state.tamu.filter(t => t.rsvp === 'Hadir').length;
+      const tunggu = state.tamu.filter(t => t.rsvp === 'Menunggu').length;
+      const absen = state.tamu.filter(t => t.rsvp === 'Tidak Hadir').length;
+
+      document.getElementById('tamu-stat-total').textContent = total;
+      document.getElementById('tamu-stat-hadir').textContent = hadir;
+      document.getElementById('tamu-stat-tunggu').textContent = tunggu;
+      document.getElementById('tamu-stat-absen').textContent = absen;
+
+      const tbody = document.getElementById('tamu-tbody');
+      tbody.innerHTML = state.tamu.map(t => `
+        <tr class="hover:bg-sage-50/60 transition">
+          <td class="py-3.5 px-4 font-medium text-sage-800">${t.name}</td>
+          <td class="py-3.5 px-4 text-xs text-sage-600">${t.side}</td>
+          <td class="py-3.5 px-4">
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${t.category === 'VIP' ? 'bg-gold-400/20 text-gold-600' : 'bg-sage-100 text-sage-600'}">${t.category}</span>
+          </td>
+          <td class="py-3.5 px-4">
+            <select onchange="updateTamuRsvp(${t.id}, this.value)" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-sage-200 bg-white focus:outline-none">
+              <option value="Menunggu" ${t.rsvp === 'Menunggu' ? 'selected' : ''}>Menunggu</option>
+              <option value="Hadir" ${t.rsvp === 'Hadir' ? 'selected' : ''}>Hadir</option>
+              <option value="Tidak Hadir" ${t.rsvp === 'Tidak Hadir' ? 'selected' : ''}>Tidak Hadir</option>
+            </select>
+          </td>
+          <td class="py-3.5 px-4 text-right">
+            <button onclick="deleteTamu(${t.id})" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 transition">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    document.getElementById('form-tamu').addEventListener('submit', e => {
+      e.preventDefault();
+      state.tamu.unshift({
+        id: Date.now(),
+        name: document.getElementById('tamu-name').value.trim(),
+        side: document.getElementById('tamu-side').value,
+        category: document.getElementById('tamu-cat').value,
+        rsvp: document.getElementById('tamu-rsvp').value
+      });
+      e.target.reset();
+      saveState();
+      showToast('Tamu berhasil ditambahkan');
+    });
+
+    function updateTamuRsvp(id, val) {
+      const t = state.tamu.find(i => i.id === id);
+      if (t) t.rsvp = val;
+      saveState();
+    }
+    function deleteTamu(id) {
+      state.tamu = state.tamu.filter(i => i.id !== id);
+      saveState();
+      showToast('Tamu dihapus', 'info');
+    }
+
+    // ==================== VENDOR LOGIC ====================
+    function renderVendors() {
+      const grid = document.getElementById('vendor-grid');
+      if (!state.vendors.length) {
+        grid.innerHTML = `<div class="col-span-full rounded-2xl bg-ivory-50 border border-dashed border-sage-300 p-8 text-center text-sm text-sage-500">Belum ada vendor tersimpan.</div>`;
+        return;
+      }
+
+      grid.innerHTML = state.vendors.map(v => `
+        <div class="rounded-2xl bg-ivory-50 border border-sage-200 p-5 flex flex-col justify-between gap-4 shadow-xs hover:border-sage-300 transition">
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <span class="text-[11px] font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full bg-sage-100 text-sage-700">${v.category}</span>
+              <button onclick="toggleVendorDeal(${v.id})" class="text-[11px] font-semibold px-2.5 py-1 rounded-full transition ${v.deal ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+                ${v.deal ? '✓ Deal' : 'Pending'}
+              </button>
+            </div>
+            <h3 class="font-serif text-xl font-bold text-sage-800">${v.name}</h3>
+            <p class="text-sm font-semibold text-gold-600 mt-1">${formatRupiah(v.price)}</p>
+            <p class="text-xs text-sage-600 mt-2">${v.note || '-'}</p>
+          </div>
+          <div class="pt-3 border-t border-sage-100 flex items-center justify-between gap-2">
+            <a href="https://wa.me/${v.phone.replace(/^0/, '62').replace(/\D/g, '')}" target="_blank" class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:underline">
+              <i data-lucide="message-circle" class="w-4 h-4"></i> ${v.phone}
+            </a>
+            <button onclick="deleteVendor(${v.id})" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 transition">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    document.getElementById('form-vendor').addEventListener('submit', e => {
+      e.preventDefault();
+      state.vendors.unshift({
+        id: Date.now(),
+        name: document.getElementById('ven-name').value.trim(),
+        category: document.getElementById('ven-cat').value.trim(),
+        phone: document.getElementById('ven-phone').value.trim(),
+        price: Number(document.getElementById('ven-price').value) || 0,
+        note: document.getElementById('ven-note').value.trim(),
+        deal: false
+      });
+      e.target.reset();
+      saveState();
+      showToast('Vendor berhasil disimpan');
+    });
+
+    function toggleVendorDeal(id) {
+      const v = state.vendors.find(i => i.id === id);
+      if (v) v.deal = !v.deal;
+      saveState();
+    }
+    function deleteVendor(id) {
+      state.vendors = state.vendors.filter(i => i.id !== id);
+      saveState();
+      showToast('Vendor dihapus', 'info');
+    }
+
+    // ==================== SETTINGS & EXPORT ====================
+    function openSettingsModal() {
+      document.getElementById('set-couple').value = state.settings.coupleName;
+      document.getElementById('set-lamaran-date').value = state.settings.lamaranDate;
+      document.getElementById('set-wedding-date').value = state.settings.weddingDate;
+      const modal = document.getElementById('settings-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    function closeSettingsModal() {
+      const modal = document.getElementById('settings-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+    document.getElementById('form-settings').addEventListener('submit', e => {
+      e.preventDefault();
+      state.settings.coupleName = document.getElementById('set-couple').value.trim();
+      state.settings.lamaranDate = document.getElementById('set-lamaran-date').value;
+      state.settings.weddingDate = document.getElementById('set-wedding-date').value;
+      closeSettingsModal();
+      saveState();
+      showToast('Pengaturan acara disimpan');
+    });
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `wedding-planner-${state.settings.coupleName.toLowerCase().replace(/\s+/g, '-')}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Data berhasil diekspor (JSON)');
+    }
+
+    function confirmResetData() {
+      const modal = document.getElementById('reset-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    function closeResetModal() {
+      const modal = document.getElementById('reset-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+    function executeResetData() {
+      state = JSON.parse(JSON.stringify(defaultState));
+      closeResetModal();
+      saveState();
+      showToast('Data direset ke contoh awal', 'info');
+    }
+
+    function renderAll() {
+      renderCountdowns();
+      renderDashboard();
+      renderLamaran();
+      renderSeserahan();
+      renderPernikahan();
+      renderBudget();
+      renderTamu();
+      renderVendors();
+      lucide.createIcons();
+    }
+
+    // Init
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
+</body>
+</html>
