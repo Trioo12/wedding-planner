@@ -880,7 +880,14 @@
       };
     }
 
-    function migrateSampleState(saved) {
+    function prepareLamaranTemplates() {
+      const templates = prepareEmptyModeState();
+      templates.sampleMode = true;
+      templates.lamaran = defaultState.lamaran.map(item => ({ ...item, isSample: true }));
+      return templates;
+    }
+
+    function migrateSampleState(saved, categorySampleMode = false) {
       const migrated = JSON.parse(JSON.stringify(saved));
       migrated.sampleMode = true;
       const matchers = {
@@ -897,7 +904,12 @@
           const isDefault = defaultState[collection].some(sample => matchers[collection](item, sample));
           return { ...item, isSample: isDefault ? true : (item.isSample === true) };
         });
-        if (items.some(item => item.isSample !== true)) {
+        if (categorySampleMode) {
+          const realCategories = items
+            .filter(item => item.isSample !== true)
+            .map(item => item.category);
+          items = items.filter(item => item.isSample !== true || !realCategories.includes(item.category));
+        } else if (items.some(item => item.isSample !== true)) {
           items = items.filter(item => item.isSample !== true);
         }
         migrated[collection] = items;
@@ -905,9 +917,14 @@
       return migrated;
     }
 
-    function addUserItem(collection, item, _categoryKey, _categoryValue) {
+    function addUserItem(collection, item, categoryKey, categoryValue) {
       if (state.sampleMode) {
-        state[collection] = state[collection].filter(existing => !existing.isSample);
+        const categoryOnly = collection === 'lamaran' && activeMode === 'lamaran';
+        state[collection] = state[collection].filter(existing => {
+          if (!existing.isSample) return true;
+          if (!categoryOnly) return false;
+          return existing[categoryKey] !== categoryValue;
+        });
       }
       state[collection].unshift({ ...item, isSample: false });
     }
@@ -917,7 +934,9 @@
         settings = JSON.parse(JSON.stringify(payload.settings));
         activeMode = payload.activeMode === 'lamaran' ? 'lamaran' : 'nikah';
         modeData = {
-          lamaran: payload.modeData.lamaran ? migrateSampleState({ ...payload.modeData.lamaran, settings }) : prepareEmptyModeState(),
+          lamaran: payload.modeData.lamaran && payload.modeData.lamaran.lamaran?.length
+            ? migrateSampleState({ ...payload.modeData.lamaran, settings }, true)
+            : prepareLamaranTemplates(),
           nikah: payload.modeData.nikah ? migrateSampleState({ ...payload.modeData.nikah, settings }) : prepareSampleState()
         };
       } else if (payload && payload.settings && payload.lamaran) {
@@ -926,7 +945,7 @@
         const oldChecklist = (payload.lamaran ?? []).map(item => ({ ...item, phase: item.phase || 'H-6 Bulan' }));
         const oldTimeline = payload.pernikahan ?? [];
         modeData = {
-          lamaran: prepareEmptyModeState(),
+          lamaran: prepareLamaranTemplates(),
           nikah: migrateSampleState({
             ...payload,
             settings,
@@ -938,7 +957,7 @@
         settings = JSON.parse(JSON.stringify(defaultState.settings));
         activeMode = 'nikah';
         modeData = {
-          lamaran: prepareEmptyModeState(),
+          lamaran: prepareLamaranTemplates(),
           nikah: prepareSampleState()
         };
       }
@@ -1979,7 +1998,8 @@
       const { settings: _settings, ...currentModules } = state;
       modeData[activeMode] = currentModules;
       activeMode = mode;
-      state = modeData[activeMode] || (mode === 'nikah' ? prepareSampleState() : prepareEmptyModeState());
+      state = modeData[activeMode] || (mode === 'nikah' ? prepareSampleState() : prepareLamaranTemplates());
+      if (mode === 'lamaran' && !state.lamaran?.length) state = prepareLamaranTemplates();
       state.settings = settings;
       updateModeUi();
       renderAll();
